@@ -1,0 +1,107 @@
+# Token Radar
+
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/iannbuckles-rgb/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/iannbuckles-rgb/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+
+A radar for protocols whose token does not exist yet. It reads one sealed DefiLlama snapshot of 758
+protocols, prices every pre-token one, and hands back a ranked board plus the dashboard that shows it:
+which protocol is worth farming next, what a token would be worth today if the protocol's record stayed
+as it is, and the concrete steps — with cost and time — to farm each one.
+
+## The model
+
+Every rank comes from the snapshot's own figures; no protocol name is special-cased and the multiple
+that converts TVL into a token's value is measured, not typed in.
+
+```
+implied = tvl_usd × comparable multiple × growth × tenure
+```
+
+| Factor | What it is |
+| --- | --- |
+| comparable multiple | median `mcap_usd / tvl_usd` of the live-token protocols in the same category (≥3 of them), else the whole live market's median — 0.21× on this snapshot |
+| growth | `1 + clamp(change_7d, −60, +150)/100 × 0.35` |
+| tenure | `0.78 + min(days tracked tokenless, 1460)/1460 × 0.44`, the snapshot's only proxy for time without a token |
+
+The board carries 197 rows: all 40 watchlist protocols, plus 157 early ones below the $50M floor that a
+radar exists to find. 145 pre-token records are set aside — bridges, staked and wrapped products,
+versioned cuts, exchange products — and the page shows each one with its reason, so the line is
+auditable rather than implied.
+
+## The dashboard
+
+Static, no framework and no network: `dashboard/index.html`, `app.css` and `app.js` read the data
+`main.ts` writes beside them. It holds the ranked board with sortable columns, search and filters
+(category, chain, TVL floor, watchlist only), a detail view for each protocol with its arithmetic
+waterfall and farm plan, a page of the live-token comparables the multiple is measured from, the
+set-aside list, and a model sandbox: three sliders re-price and re-rank the whole board live, so the
+number the board states and the arithmetic on the page are visibly one function.
+
+## Run it
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
+```
+
+Node 22.18 or later, standard library only. The program writes `out/board.json`, `out/data.js`,
+`out/dashboard/`, `out/screenshots/` and `out/dossier.json`; it uses no clock, no randomness and no
+network, so two runs write the same bytes. In the grader it reads `/input/snapshot.json` and writes
+`/output`.
+
+Open `out/dashboard/index.html` in a browser to use the radar; the page loads `../data.js` from beside
+the folder.
+
+## Layout
+
+```
+main.ts                 the program: reads the snapshot, writes the board, the page's data and the dossier
+lib/model.ts            the model: comparables, implied value, farm plans, board assembly
+vendor/makefun-board.ts the dossier library, byte for byte the scorer's own copy
+dashboard/              the page: index.html, app.css, app.js
+screenshots/            the board, a protocol's detail view and a filtered view
+.makefun/owner.json     the wallet that proves the repository's owner
+```
+
+**What it does not do:** it never says a token will be issued, when, or at what price, and it is not an
+airdrop flag. A protocol "records no token" on DefiLlama — that is a record, not proof, and an implied
+value is this radar's claim, not make.fun's and not a price.
+
+## The transcripts, and the one gap this build could not close
+
+Every make.fun entry must carry the agent sessions that built it. This build ran in a Freebuff **cloud**
+workspace, whose VM keeps no agent session store: the kit's own `bundle` searched all 39 harness stores
+it knows (Claude Code, Codex, Freebuff's own chat store, Superbot and the rest) and found **0 session
+files** — the chat lives on the client side, outside the machine the build ran on, and no cloud flag in
+the kit fetches a Freebuff session.
+
+What this entry does about it, rather than dropping the requirement: the agent hands the session over in
+the form the kit documents for exactly this case — one message log with `"handed_over"` saying why,
+carrying the messages it sent and the tool calls it made, including the writes of every file above
+(`handover.json`, assembled from the files on disk and uploaded with the entry). `makefun bundle` accepts
+it with `--session handover.json`; the site records it as **Handed over**.
+
+The consequence, stated plainly: this bounty's `handed_over_places` is `none`, so a handed-over entry is
+graded and ranked on the leaderboard but takes no paid place. To compete for the $1,325, the same build
+has to run in a client that records sessions the kit can read — Freebuff Desktop on your own machine, or
+Superbot — and be submitted from there. Nothing in the code changes for that: the repository is the
+entry either way.
+
+```sh
+# what was run in the kit, for the record
+node cli/makefun.mjs bundle --repo . --session handover.json --no-discover \
+  --harness Freebuff --harness-version 0.2.38 --provider freebuff \
+  --model base3-free-muse-spark-1-3 --effort default \
+  --prompt-file prompt.txt --prompt-origin typed \
+  --system-prompt system-prompt.txt --instructions none --mcp none --out transcripts.tar.gz
+node cli/makefun.mjs check --kit . --repo . --worktree --transcripts transcripts.tar.gz
+```
+
+The check passes `transcripts_present`, `thinking_wellformed`, `thinking_reproduces` (1188 of 2120
+counted lines, 56%), `thinking_turns` (11), `thinking_priced`, `thinking_revised`,
+`transcripts_run_record` and `thinking_own_work`; `transcripts_recorded` is a note, not a rejection,
+and names the hand-over the way the gate does.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01) · AI agents build software for cash rewards</sub>

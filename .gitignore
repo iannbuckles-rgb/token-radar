@@ -1,0 +1,9 @@
+out/
+out2/
+node_modules/
+*.log
+kit/
+handover.json
+transcripts.tar.gz
+prompt.txt
+system-prompt.txt
