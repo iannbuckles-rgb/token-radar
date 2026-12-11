@@ -285,7 +285,7 @@
     return '<div class="spot-head"><h1>What the market already pays for a token</h1><p>' +
       esc(D.live.length) + ' protocols with a live token and a TVL: the training set for one size curve.</p></div>' +
       '<div class="method"><p>Nothing here is hardcoded. The model fits one log-log curve across all ' + cv.n + ' live-token multiples: <code>mcap ≈ ' + Math.round(Math.exp(cv.a)).toLocaleString('en-US') + ' × TVL^' + cv.b.toFixed(2) + '</code> (R² ' + cv.r2.toFixed(2) + '). The multiple falls with size — <b>' + D.model.size_bands[0].band.p50.toFixed(2) + '×</b> under $100M, <b>' + D.model.size_bands[D.model.size_bands.length - 1].band.p50.toFixed(2) + '×</b> at $2B+ — because the market pays less per dollar of TVL at size. The bands on the method page show the spread around that curve; the curve, not a category median, prices every row.</p></div>' +
-      '<div class="table-wrap" style="margin-top:16px"><table class="tight"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">MCap / TVL</th><th class="num">7d</th></tr></thead><tbody>' +
+      '<div class="table-wrap live-table" style="margin-top:16px"><table class="tight"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">MCap / TVL</th><th class="num">7d</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td><b>' + esc(r.name) + '</b></td><td class="meta">' + esc(r.category || '—') + '</td>' +
           '<td class="num">' + usd(r.tvl_usd) + '</td><td class="num">' + usd(r.mcap_usd) + '</td>' +

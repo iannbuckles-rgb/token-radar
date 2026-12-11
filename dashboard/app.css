@@ -278,4 +278,18 @@ td.plan { width: 118px; white-space: nowrap; }
   .board-table td.val b { font-size: 16px; }
   .board-table .bar { display: block; width: 168px; }
   .board-table .bar i { display: block; }
+  .live-table thead { display: none; }
+  .live-table table, .live-table tbody { display: block; width: 100%; }
+  .live-table tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 3px; padding: 12px 14px; }
+  .live-table td { display: block; padding: 0; text-align: left; }
+  .live-table td:nth-child(1) { order: 1; flex: 0 0 100%; }
+  .live-table td:nth-child(2) { order: 2; flex: 0 0 100%; font-size: 11px; color: var(--muted); }
+  .live-table td:nth-child(3) { order: 3; }
+  .live-table td:nth-child(4) { order: 4; }
+  .live-table td:nth-child(6) { order: 5; }
+  .live-table td:nth-child(5) { order: 6; flex: 0 0 100%; margin-top: 5px; }
+  .live-table td:nth-child(3)::before { content: "TVL "; color: var(--faint); font-size: 10px; }
+  .live-table td:nth-child(4)::before { content: "MCap "; color: var(--faint); font-size: 10px; }
+  .live-table td:nth-child(5)::before { content: "MCap/TVL "; color: var(--faint); font-size: 10px; }
+  .live-table td:nth-child(6)::before { content: "7d "; color: var(--faint); font-size: 10px; }
 }
