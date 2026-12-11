@@ -223,14 +223,13 @@
       '</button>';
     }).join('') + '</div>';
 
+    if (rows.length === 0) {
+      html += '<div class="empty">No protocol matches those filters.</div>';
+    } else {
     html += '<div class="table-wrap"><table><thead><tr>' +
       th('rank', '#') + th('name', 'Protocol') + '<th>Category</th>' + th('tvl', 'TVL') + th('growth', '7d') +
       th('age', 'Tokenless') +       th('value', 'Implied value') + '<th>Plan</th><th></th>' +
       '</tr></thead><tbody>';
-
-    if (rows.length === 0) {
-      html += '<tr><td colspan="9" class="empty">No protocol matches those filters.</td></tr>';
-    }
     var maxShown = Math.max.apply(null, rows.map(function (x) { return x.v; }).concat([1]));
     html += rows.map(function (x) {
       var r = x.row;
@@ -247,6 +246,7 @@
         '<td class="go">›</td></tr>';
     }).join('');
     html += '</tbody></table></div>';
+    }
     html += '<p class="count">Showing ' + rows.length.toLocaleString('en-US') +
       (rows.length === all.length ? ' ranked rows' : ' of ' + all.length.toLocaleString('en-US') + ' ranked rows') +
       ' · every row is in the page · click any row for its model and farm plan · implied value is this radar\'s claim, not make.fun\'s</p>';
@@ -376,6 +376,7 @@
   /* ---------- wiring ---------- */
   function renderMain() {
     var host = document.getElementById('radar');
+    document.body.setAttribute('data-tab', state.tab);
     if (state.tab === 'radar') host.innerHTML = renderRadar();
     else if (state.tab === 'live') host.innerHTML = renderLive();
     else if (state.tab === 'aside') host.innerHTML = renderAside();
