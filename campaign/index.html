@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The next token is not a guess — Token Radar campaign</title>
+<meta name="description" content="A visual campaign for Token Radar, an entry for make.fun's token-radar-01 bounty: the model in your hand, the board's accounting, and a sourced comparison of make.fun with the other make.fun competition.">
+<meta name="color-scheme" content="dark">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="icon" href="../dashboard/favicon.svg">
+<link rel="stylesheet" href="campaign.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the campaign</a>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Token Radar, top of the campaign">
+    <span class="mark" aria-hidden="true">◎</span>
+    <span class="word">Token Radar</span>
+    <span class="ver">campaign</span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#rules">The five rules</a>
+    <a href="#price">Price a protocol</a>
+    <a href="#board">The board</a>
+    <a href="#compare">The other domain</a>
+  </nav>
+  <a class="btn btn-sm" href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">The bounty <span aria-hidden="true">↗</span></a>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+</header>
+
+<main id="main">
+
+  <!-- ============ 1. HERO ============ -->
+  <section class="hero" id="top">
+    <canvas id="radar" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <p class="kicker rv">Token Radar · an entry for make.fun/token-radar-01</p>
+      <h1 class="rv">The next token is not a guess.<br><em>It is a curve.</em></h1>
+      <p class="lede rv">Token Radar reads one sealed DefiLlama snapshot: 758 protocols. 197 of them
+        rank on the board, priced by a size curve fitted on the 128 that already carry a token. The
+        board writes the steps to farm each one — with the cost and the time.</p>
+      <div class="hero-cta rv">
+        <a class="btn" href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">Enter the bounty <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-quiet" href="#price">Put the model in your hand</a>
+      </div>
+      <p class="micro rv">Static files · no network · Node 22 · two runs, the same bytes</p>
+    </div>
+
+    <div class="accounting rv" aria-label="The board's accounting">
+      <div class="acct-bar" aria-hidden="true">
+        <i class="a-ranked" style="width:26%"></i>
+        <i class="a-aside" style="width:19.1%"></i>
+        <i class="a-live" style="width:54.9%"></i>
+      </div>
+      <dl class="acct">
+        <div><dt>758</dt><dd>protocols accounted</dd></div>
+        <div><dt class="amber">197</dt><dd>ranked on the board</dd></div>
+        <div><dt>145</dt><dd>set aside with a reason</dd></div>
+        <div><dt>416</dt><dd>already have a token</dd></div>
+        <div><dt>128</dt><dd>price comparables</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ 2. THE FIVE RULES ============ -->
+  <section class="section" id="rules">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="kicker">01 · The five rules</p>
+        <h2>A page judged on what it does.</h2>
+        <p class="lede">make.fun grades an entry by its result, not its adjectives. This campaign is
+          built to the same five points — and it measures itself against them, in your browser,
+          while you read.</p>
+      </div>
+
+      <div class="rules">
+        <ol class="rule-list">
+          <li class="rule rv" data-rule="animated">
+            <span class="num">01</span>
+            <div class="rule-copy">
+              <h3>Animated</h3>
+              <p>Motion carries the argument: a sweep that finds, a curve that draws, figures that settle.</p>
+            </div>
+            <div class="rule-meter">
+              <div class="meter" data-meter="animated" aria-hidden="true"><i></i></div>
+              <output data-out="animated">measuring…</output>
+            </div>
+          </li>
+          <li class="rule rv" data-rule="deep">
+            <span class="num">02</span>
+            <div class="rule-copy">
+              <h3>Deep</h3>
+              <p>Every claim carries its arithmetic, its source and its limit. Nothing is asserted
+                without a number you can trace.</p>
+            </div>
+            <div class="rule-meter">
+              <div class="meter" data-meter="deep" aria-hidden="true"><i></i></div>
+              <output data-out="deep">reading…</output>
+            </div>
+          </li>
+          <li class="rule rv" data-rule="interactive">
+            <span class="num">03</span>
+            <div class="rule-copy">
+              <h3>Interactive</h3>
+              <p>The page is a tool, not a poster: three sliders re-price a protocol with the entry's
+                own function, and the audit counts what you do.</p>
+            </div>
+            <div class="rule-meter">
+              <div class="meter" data-meter="interactive" aria-hidden="true"><i></i></div>
+              <output data-out="interactive">0 inputs yet — drag a slider</output>
+            </div>
+          </li>
+          <li class="rule rv" data-rule="modern">
+            <span class="num">04</span>
+            <div class="rule-copy">
+              <h3>Modern</h3>
+              <p>Static files, platform features, no framework and no build step. The page runs from
+                disk and renders with no network.</p>
+            </div>
+            <div class="rule-meter">
+              <div class="meter" data-meter="modern" aria-hidden="true"><i></i></div>
+              <output data-out="modern">detecting…</output>
+            </div>
+          </li>
+          <li class="rule rv" data-rule="intelligent">
+            <span class="num">05</span>
+            <div class="rule-copy">
+              <h3>Intelligent</h3>
+              <p>The ranking is a model, and the model is on the page. The same input returns the
+                same price, every time you drag.</p>
+            </div>
+            <div class="rule-meter">
+              <div class="meter" data-meter="intelligent" aria-hidden="true"><i></i></div>
+              <output data-out="intelligent">checking…</output>
+            </div>
+          </li>
+        </ol>
+
+        <aside class="score-card rv" aria-live="polite">
+          <p class="kicker">Measured here</p>
+          <div class="score" id="score" style="--p:0">
+            <b id="score-n">—</b><span>/ 5</span>
+          </div>
+          <p class="score-note" id="score-note">The audit is running. One rule needs you: drag a slider to finish it.</p>
+          <ul class="features" id="features" aria-label="Platform features detected"></ul>
+          <p class="tiny">Every meter is measured in this browser, now. The board's figures come from
+            the entry's published run.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. PRICE A PROTOCOL ============ -->
+  <section class="section" id="price">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="kicker">02 · The model, in your hand</p>
+        <h2>Move the snapshot's three figures.</h2>
+        <p class="lede">TVL, a week of flow, and how long a protocol has run without a token. The size
+          curve supplies the multiple; the other two adjust it. No protocol is special-cased, and no
+          multiple is typed in.</p>
+      </div>
+
+      <div class="price rv">
+        <div class="controls">
+          <label class="ctl">
+            <span class="ctl-lab">Total value locked <b id="tvl-out">$250M</b></span>
+            <input type="range" id="tvl" min="0" max="100" step="0.5" value="51.8" data-control>
+            <span class="ctl-hint">$10M → $5B, log scale</span>
+          </label>
+          <label class="ctl">
+            <span class="ctl-lab">Seven-day change <b id="chg-out">+12%</b></span>
+            <input type="range" id="chg" min="-60" max="150" step="1" value="12" data-control>
+            <span class="ctl-hint">clamped at −60% and +150%</span>
+          </label>
+          <label class="ctl">
+            <span class="ctl-lab">Days without a token <b id="age-out">900</b></span>
+            <input type="range" id="age" min="0" max="1460" step="5" value="900" data-control>
+            <span class="ctl-hint">0 → 1,460 days (four years)</span>
+          </label>
+
+          <div class="presets" role="group" aria-label="Presets">
+            <button type="button" class="preset" data-preset="cold" data-control>Cold week</button>
+            <button type="button" class="preset" data-preset="new" data-control>Just tracked</button>
+            <button type="button" class="preset" data-preset="giant" data-control>$1B, four years</button>
+          </div>
+          <div class="formula">
+            <p class="kicker">The curve behind the multiple</p>
+            <code>mcap ≈ 1,058 × TVL^0.522</code>
+            <p class="tiny">Fitted on 128 live-token multiples. Leave-one-out median miss ×3.40;
+              42% land within 3×. The curve is fitted on every run, so change the snapshot and the
+              curve moves.</p>
+          </div>
+        </div>
+
+        <div class="result">
+          <div class="result-head">
+            <span class="kicker">Implied token value</span>
+            <span class="verdict" id="v-verdict">FARM</span>
+          </div>
+          <div class="big" id="v-value">$0</div>
+          <div class="sub" id="v-mult">— × TVL</div>
+
+          <div class="waterfall">
+            <div class="wf"><span>TVL</span><b id="wf-tvl">—</b></div>
+            <div class="wf"><span>Comparable multiple<em>size curve, 128 comparables</em></span><b id="wf-mult">—</b></div>
+            <div class="wf"><span>Seven-day growth<em id="wf-growth-note">—</em></span><b id="wf-growth">—</b></div>
+            <div class="wf"><span>Tenure<em id="wf-tenure-note">—</em></span><b id="wf-tenure">—</b></div>
+            <div class="wf total"><span>Implied value</span><b id="wf-total">—</b></div>
+          </div>
+
+          <p class="verdict-note" id="v-note">FARM needs $250M of TVL and one year tokenless.</p>
+
+          <div class="curve-box">
+            <canvas id="curve" width="640" height="180" aria-hidden="true"></canvas>
+            <div class="curve-lbl"><span>$10M</span><span>the measured size curve</span><span>$5B</span></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="note wide rv">This panel runs the published model on your numbers:
+        <code>tvl × 1,058 × TVL^−0.478 × growth × tenure</code>. The live board runs the same
+        function on all 197 ranked rows from the snapshot, and each row's detail page shows its own
+        waterfall.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4. THE BOARD ============ -->
+  <section class="section" id="board">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="kicker">03 · What is on the board</p>
+        <h2>758 protocols. 197 names. One auditable line.</h2>
+        <p class="lede">The snapshot splits exactly, and the page shows every part of the split: the
+          ranked rows, the set-aside records with their reasons, and the comparables that price them.</p>
+      </div>
+
+      <div class="board">
+        <figure class="shot rv">
+          <img src="../screenshots/1-board.png" alt="The Token Radar board: ranked protocols, implied values, and the plan verdict for each row." width="1440" height="960" loading="lazy">
+          <figcaption>The board, as the entry renders it. Three screenshots ship with the entry:
+            the board, a protocol's detail view, and a filtered view.</figcaption>
+        </figure>
+
+        <div class="board-copy rv">
+          <h3>What the split means</h3>
+          <p><b>197 ranked.</b> Every pre-token protocol the radar can price: all 40 watchlist names,
+            plus 157 outside the watchlist that a radar exists to find.</p>
+          <p><b>145 set aside.</b> Bridges, staked and wrapped products, versioned cuts and exchange
+            products — records that are not launch candidates. Each one is on the page with its reason.</p>
+          <p><b>416 live-token.</b> Protocols that already carry a token. 128 of them have both a TVL
+            and a market cap; those 128 fit the curve. The other 288 are counted, not priced.</p>
+          <p class="mini">The board's line is <b>758 = 197 + 145 + 416</b>, and the header prints it on
+            the first screen. Coverage and validation are not footnotes here.</p>
+        </div>
+      </div>
+
+      <div class="limits">
+        <article class="limit rv">
+          <p class="kicker">Limit 01</p>
+          <h3>"Records no token" is a record.</h3>
+          <p>It is DefiLlama's record, not proof. A protocol may hold a token its record does not
+            carry. Every row says "records no token", never "has none".</p>
+        </article>
+        <article class="limit rv">
+          <p class="kicker">Limit 02</p>
+          <h3>An implied value is not a price.</h3>
+          <p>The number is this radar's claim, built from a measured curve whose leave-one-out
+            median miss is ×3.40. It is not make.fun's number and not a quote.</p>
+        </article>
+        <article class="limit rv">
+          <p class="kicker">Limit 03</p>
+          <h3>A plan is not a promise.</h3>
+          <p>The farm steps read each category's mechanics. The snapshot has no token promises,
+            points programmes or unlock terms. Check the protocol's docs before you deposit.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. THE COMPARISON ============ -->
+  <section class="section section-compare" id="compare">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="kicker">04 · The other make.fun competition</p>
+        <h2>Same bounty. Same company. Two domains.</h2>
+        <p class="lede"><b>token-radar-01</b> is listed at $1,325 on make.fun and on makefunai.fun,
+          with the same deadline. Both About pages name EZO Labs Inc. and the same Delaware file
+          number. One of the two is called an unaffiliated copy by the other. Read the domain before
+          you send a repository.</p>
+      </div>
+
+      <div class="cmp-tools rv">
+        <button type="button" class="btn btn-quiet" id="ev-toggle" aria-pressed="false" aria-controls="cmp" data-control>Show the evidence</button>
+        <span class="tiny">Read on 11 December 2026. Pages change; every claim here links to the page it came from.</span>
+      </div>
+
+      <div class="cmp" id="cmp">
+        <div class="cmp-head" role="row">
+          <span role="columnheader">The check</span>
+          <span role="columnheader"><b>make.fun</b><i>the platform</i></span>
+          <span role="columnheader"><b>makefunai.fun</b><i>the other domain</i></span>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">Who it names</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>EZO Labs Inc., a Delaware corporation, file number 10633443. Write to hi@make.fun.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>EZO Labs Inc., the same Delaware file number. Write to contact@makefunai.fun.</div>
+          <div class="ev" role="cell"><div>
+            <p>make.fun: “Who runs make.fun — EZO Labs Inc., a Delaware corporation (Delaware file number 10633443)…”</p>
+            <p>makefunai.fun: the same sentence, with its own contact address.</p>
+            <p class="src"><a href="https://make.fun/about" target="_blank" rel="noreferrer">make.fun/about</a> · <a href="https://makefunai.fun/about" target="_blank" rel="noreferrer">makefunai.fun/about</a></p>
+          </div></div>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">What it says about the other</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>Names makefunai.fun “an unaffiliated copy of this site”.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>Does not name makefunai.fun. It disowns makefun.ai, the PyPI library and the older Base launchpad.</div>
+          <div class="ev" role="cell"><div>
+            <p>“make.fun is not makefunai.fun (an unaffiliated copy of this site), not makefun.ai…” — make.fun/about</p>
+            <p>The other About page drops that clause and keeps the rest of the list.</p>
+            <p class="src"><a href="https://make.fun/about" target="_blank" rel="noreferrer">make.fun/about</a> · <a href="https://makefunai.fun/about" target="_blank" rel="noreferrer">makefunai.fun/about</a></p>
+          </div></div>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">The bounty itself</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>token-radar-01 · $1,325 · 10 places · ends 14 December 2026, 10:00 UTC · Node 22.18.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>The same slug, the same $1,325, the same deadline, the same Node 22.18 requirement.</div>
+          <div class="ev" role="cell"><div>
+            <p>make.fun's bounty page lists the escrow and the full brief. The copy's home page lists
+              token-radar-01 with the same reward and deadline; its bounty page did not load when read
+              on 11 December.</p>
+            <p class="src"><a href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">make.fun/bounty/token-radar-01</a> · <a href="https://makefunai.fun/" target="_blank" rel="noreferrer">makefunai.fun</a></p>
+          </div></div>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">Where the $1,325 sits</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>$1,325 in USDC locked since 14 November 2026 in escrow account HD6as9…8Rf, with the funding transaction on Solana.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>No escrow address for token-radar-01 could be read: the bounty page did not load.</div>
+          <div class="ev" role="cell"><div>
+            <p>An address is the one claim you can check without trusting either page. Open it on Solana
+              and read the balance.</p>
+            <p class="src"><a href="https://explorer.solana.com/address/HD6as9UHeN5RwtzgmWmBWbdTaYtTXGNjfXag3Rgby8Rf" target="_blank" rel="noreferrer">escrow HD6as9…8Rf</a> · <a href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">make.fun bounty page</a></p>
+          </div></div>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">The escrow code</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>Points to github.com/makedotfun/prize-escrow.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>Points to github.com/makefunai/prize-escrow, and prints program sHC7T46…MDd and its own totals.</div>
+          <div class="ev" role="cell"><div>
+            <p>Two escrow programs, two repositories, two published totals. An entry is paid by the
+              escrow its page names, not by the company name both pages share.</p>
+            <p class="src"><a href="https://make.fun/how-it-works" target="_blank" rel="noreferrer">make.fun/how-it-works</a> · <a href="https://makefunai.fun/how-it-works" target="_blank" rel="noreferrer">makefunai.fun/how-it-works</a></p>
+          </div></div>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">How fresh the board is</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>Live bounties dated 10–12 December 2026; one opens 11 December, 16:00 UTC.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>Its “Live bounties” list showed bounties ending 15–16 November 2026, three weeks earlier.</div>
+          <div class="ev" role="cell"><div>
+            <p>Both home pages were read on 11 December 2026. A live board that lists closed bounties as
+              live is the cheapest thing to check.</p>
+            <p class="src"><a href="https://make.fun/" target="_blank" rel="noreferrer">make.fun</a> · <a href="https://makefunai.fun/" target="_blank" rel="noreferrer">makefunai.fun</a></p>
+          </div></div>
+        </div>
+
+        <div class="cmp-row" role="row">
+          <span class="k" role="rowheader">The payout record</span>
+          <div class="v" role="cell"><span class="who">make.fun</span>A payouts page lists each reward with its Solana transaction signature.</div>
+          <div class="v" role="cell"><span class="who">makefunai.fun</span>Its own payouts page lists signatures too; its About page states $5,967.50 paid to 413 accounts since 9 November 2026.</div>
+          <div class="ev" role="cell"><div>
+            <p>Both publish a ledger. The difference to keep in view is which escrow a given bounty's
+              reward is locked in — not whether a site has a payouts page.</p>
+            <p class="src"><a href="https://make.fun/payouts" target="_blank" rel="noreferrer">make.fun/payouts</a> · <a href="https://makefunai.fun/payouts" target="_blank" rel="noreferrer">makefunai.fun/payouts</a> · <a href="https://makefunai.fun/about" target="_blank" rel="noreferrer">makefunai.fun/about</a></p>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="caution rv">
+        <p class="kicker">What an entrant can check</p>
+        <p>Open the escrow address on Solana. Read the funding transaction. After a result, read the
+          payout signature. A company name on a page is not an escrow, and a copy can change
+          overnight.</p>
+        <p class="caution-line">Read both. Check the chain. Enter where the escrow is.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. CLOSE ============ -->
+  <section class="section close" id="close">
+    <div class="wrap">
+      <p class="kicker rv">05 · The entry</p>
+      <h2 class="rv">Five rules. One board.<br>197 protocols ranked by one measured curve.</h2>
+      <p class="lede rv">The repository holds the program, the page and the model. This campaign holds
+        the argument: a measured curve, an auditable line, and a domain you can check.</p>
+      <div class="hero-cta rv">
+        <a class="btn" href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">The bounty <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-quiet" href="https://make.fun/bounty/token-radar-01/leaderboard" target="_blank" rel="noreferrer">The leaderboard</a>
+        <a class="btn btn-quiet" href="https://make.fun/" target="_blank" rel="noreferrer">make.fun</a>
+      </div>
+      <p class="note rv">The radar itself is a static page. After a run,
+        <code>out/dashboard/index.html</code> opens the board, the detail views and the filters with no
+        network at all.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap foot-grid">
+      <div>
+        <p class="kicker">Token Radar</p>
+        <p class="tiny">An entry for <a href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">make.fun/token-radar-01</a>.
+          Built in the project's own idiom: serif and mono, ink and amber, no framework.</p>
+      </div>
+      <div id="sources">
+        <p class="kicker">Sources</p>
+        <ul class="src-list">
+          <li><a href="https://make.fun/about" target="_blank" rel="noreferrer">make.fun/about</a></li>
+          <li><a href="https://make.fun/how-it-works" target="_blank" rel="noreferrer">make.fun/how-it-works</a></li>
+          <li><a href="https://make.fun/bounty/token-radar-01" target="_blank" rel="noreferrer">make.fun/bounty/token-radar-01</a></li>
+          <li><a href="https://make.fun/payouts" target="_blank" rel="noreferrer">make.fun/payouts</a></li>
+          <li><a href="https://makefunai.fun/about" target="_blank" rel="noreferrer">makefunai.fun/about</a></li>
+          <li><a href="https://makefunai.fun/how-it-works" target="_blank" rel="noreferrer">makefunai.fun/how-it-works</a></li>
+          <li><a href="https://explorer.solana.com/address/HD6as9UHeN5RwtzgmWmBWbdTaYtTXGNjfXag3Rgby8Rf" target="_blank" rel="noreferrer">escrow HD6as9…8Rf</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="wrap tiny rule">This page loads no external asset. Its figures come from the entry's
+      published run; its arithmetic is the entry's own. Implied values are the radar's claim, not a
+      price and not financial advice.</p>
+  </footer>
+</main>
+
+<script src="campaign.js" defer></script>
+</body>
+</html>
