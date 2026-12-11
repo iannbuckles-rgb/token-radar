@@ -245,4 +245,14 @@ td.plan { width: 118px; white-space: nowrap; }
   .drawer h2 { font-size: 24px; }
   .drawer .hero b { font-size: 30px; }
   .acct-key { gap: 4px 10px; }
+  .aside-table thead { display: none; }
+  .aside-table table, .aside-table tbody { display: block; width: 100%; }
+  .aside-table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .aside-table tr:last-child { border-bottom: 0; }
+  .aside-table td { display: block; padding: 0; }
+  .aside-table td:nth-child(1) { flex: 0 0 100%; }
+  .aside-table td:nth-child(2) { flex: 1 1 auto; }
+  .aside-table td:nth-child(3) { flex: 0 0 auto; text-align: right; }
+  .aside-table td:nth-child(4) { flex: 0 0 100%; margin-top: 4px; color: var(--muted); }
+  .aside-table td:nth-child(3)::before { content: "TVL "; color: var(--faint); font-size: 10px; }
 }

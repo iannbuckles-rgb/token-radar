@@ -289,7 +289,7 @@
   /* ---------- set aside ---------- */
   function renderAside() {
     return '<div class="spot-head"><h1>Set aside, and why</h1><p>Pre-token records the radar does not rank as launch candidates — kept visible so the line is auditable.</p></div>' +
-      '<div class="table-wrap"><table class="tight"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Why it is not a launch candidate</th></tr></thead><tbody>' +
+      '<div class="table-wrap aside-table"><table class="tight"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Why it is not a launch candidate</th></tr></thead><tbody>' +
       D.sidelined.map(function (r) {
         return '<tr><td><b>' + esc(r.name) + '</b><span class="meta">' + esc(r.slug) + '</span></td>' +
           '<td class="meta">' + esc(r.category || '—') + '</td>' +
