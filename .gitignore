@@ -7,3 +7,4 @@ handover.json
 transcripts.tar.gz
 prompt.txt
 system-prompt.txt
+tools/

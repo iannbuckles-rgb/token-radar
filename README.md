@@ -5,7 +5,7 @@
 [![reward](https://make.fun/badge/token-radar-01/iannbuckles-rgb/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 A radar for protocols whose token does not exist yet. It reads one sealed DefiLlama snapshot of 758
-protocols, prices every pre-token one, and hands back a ranked board plus the dashboard that shows it:
+protocols, prices the 197 it ranks, and hands back a ranked board plus the dashboard that shows it:
 which protocol is worth farming next, what a token would be worth today if the protocol's record stayed
 as it is, and the concrete steps — with cost and time — to farm each one.
 
@@ -21,7 +21,7 @@ implied = tvl_usd × comparable multiple × growth × tenure
 | Factor | What it is |
 | --- | --- |
 | comparable multiple | median `mcap_usd / tvl_usd` of the live-token protocols in the same category (≥3 of them), else the whole live market's median — 0.21× on this snapshot |
-| growth | `1 + clamp(change_7d, −60, +150)/100 × 0.35` |
+| growth | `clamp(1 + clamp(change_7d, −60, +150)/100 × 0.35, 0.55, 1.6)` |
 | tenure | `0.78 + min(days tracked tokenless, 1460)/1460 × 0.44`, the snapshot's only proxy for time without a token |
 
 The board carries 197 rows: all 40 watchlist protocols, plus 157 early ones below the $50M floor that a
@@ -96,6 +96,9 @@ node cli/makefun.mjs bundle --repo . --session handover.json --no-discover \
   --system-prompt system-prompt.txt --instructions none --mcp none --out transcripts.tar.gz
 node cli/makefun.mjs check --kit . --repo . --worktree --transcripts transcripts.tar.gz
 ```
+
+The cloud client does not show the model id to the agent; `base3-free-muse-spark-1-3` is the
+Freebuff service id the run record declares.
 
 The check passes `transcripts_present`, `thinking_wellformed`, `thinking_reproduces` (64% of counted
 lines), `thinking_turns` (11), `thinking_priced`, `thinking_revised`, `transcripts_run_record` and
