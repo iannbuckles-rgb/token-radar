@@ -49,6 +49,15 @@ number the board states and the arithmetic on the page are visibly one function.
 full accounting — 758 = 197 ranked + 145 set aside + 416 live-token — and the size curve's
 leave-one-out miss, so the coverage and the validation are on the first screen.
 
+## The campaign
+
+`campaign/` is the visual campaign for the entry: `index.html`, `campaign.css` and `campaign.js`, static
+and network-free like the dashboard. It states the model and runs it behind three sliders, sums the
+board's accounting, measures its own five qualities in the reader's browser — animated, deep,
+interactive, modern, intelligent — and compares make.fun with the other make.fun competition
+(makefunai.fun) with a link on every claim. Open `campaign/index.html` beside the repository; it needs
+no build step and no data file.
+
 ## Run it
 
 ```sh
@@ -84,6 +93,7 @@ lib/plans.ts            the category/group map, plan context and plan content
 checks/plan-checks.mjs  the plan-content regression guard
 vendor/makefun-board.ts the dossier library, byte for byte the scorer's own copy
 dashboard/              the page: index.html, app.css, app.js
+campaign/               the visual campaign: index.html, campaign.css, campaign.js
 screenshots/            the board, a protocol's detail view and a filtered view
 .makefun/owner.json     the wallet that proves the repository's owner
 ```
