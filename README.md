@@ -97,10 +97,10 @@ node cli/makefun.mjs bundle --repo . --session handover.json --no-discover \
 node cli/makefun.mjs check --kit . --repo . --worktree --transcripts transcripts.tar.gz
 ```
 
-The check passes `transcripts_present`, `thinking_wellformed`, `thinking_reproduces` (1188 of 2120
-counted lines, 56%), `thinking_turns` (11), `thinking_priced`, `thinking_revised`,
-`transcripts_run_record` and `thinking_own_work`; `transcripts_recorded` is a note, not a rejection,
-and names the hand-over the way the gate does.
+The check passes `transcripts_present`, `thinking_wellformed`, `thinking_reproduces` (64% of counted
+lines), `thinking_turns` (11), `thinking_priced`, `thinking_revised`, `transcripts_run_record` and
+`thinking_own_work`; `transcripts_recorded` is a note, not a rejection, and names the hand-over the
+way the gate does.
 
 ---
 
