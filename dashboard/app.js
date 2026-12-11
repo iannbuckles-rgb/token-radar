@@ -111,15 +111,38 @@
   function renderStamps() {
     var st = D.stats;
     var stamps = [
-      ['protocols scanned', st.scanned.toLocaleString('en-US'), ''],
+      ['protocols accounted', st.accounted.toLocaleString('en-US'), ''],
       ['record no token', st.pre_token.toLocaleString('en-US'), ''],
-      ['on the watchlist', st.watchlist.toLocaleString('en-US'), ''],
       ['ranked on the board', st.on_board.toLocaleString('en-US'), ''],
+      ['watchlist covered', st.watchlist_on_board.toLocaleString('en-US') + '/' + st.watchlist.toLocaleString('en-US'), ''],
+      ['live-token comparables', st.comparables.toLocaleString('en-US'), ''],
       ['implied value on the board', usd(st.total_implied), 'gold'],
     ];
     document.getElementById('stamps').innerHTML = stamps.map(function (s) {
       return '<div class="stamp ' + s[2] + '"><b>' + esc(s[1]) + '</b><span>' + esc(s[0]) + '</span></div>';
     }).join('');
+    renderAccounting();
+  }
+
+  function renderAccounting() {
+    var host = document.getElementById('accounting');
+    if (!host) return;
+    var st = D.stats;
+    var total = Math.max(1, st.accounted);
+    var cv = D.model.curve;
+    var note = cv
+      ? 'Size curve fitted on ' + cv.n + ' live-token multiples; leave-one-out median miss ×' + cv.loo.median.toFixed(2) +
+        ', ' + Math.round(cv.loo.within3 * 100) + '% within 3× · ' + esc(D.as_of) + ' snapshot · no network'
+      : '';
+    host.innerHTML = '<div class="acct-bar">' +
+      '<i class="ranked" style="width:' + (st.on_board / total * 100).toFixed(2) + '%"></i>' +
+      '<i class="aside" style="width:' + (st.sidelined / total * 100).toFixed(2) + '%"></i>' +
+      '<i class="live" style="width:' + (st.live_token / total * 100).toFixed(2) + '%"></i></div>' +
+      '<div class="acct-key"><span><i class="ranked"></i>' + st.on_board + ' ranked</span>' +
+      '<span><i class="aside"></i>' + st.sidelined + ' set aside</span>' +
+      '<span><i class="live"></i>' + st.live_token + ' live-token</span>' +
+      '<b>' + st.accounted + ' accounted</b></div>' +
+      (note ? '<p class="acct-note">' + note + '</p>' : '');
   }
 
   function renderTabs() {
@@ -165,7 +188,7 @@
     '</section>';
 
     html += '<section><h2 class="block">Where the multiple comes from</h2>' +
-      '<p class="hint">The model prices each category at the median market cap / TVL of the live-token protocols in it (' + D.model.global.n + ' measured). Median across all of them: <b>' + D.model.global.p50.toFixed(2) + '×</b>; upper quartile <b>' + D.model.global.p75.toFixed(2) + '×</b>.</p>' +
+      '<p class="hint">One size curve, fitted on ' + D.model.curve.n + ' live-token multiples: mcap ≈ ' + Math.round(Math.exp(D.model.curve.a)).toLocaleString('en-US') + ' × TVL^' + D.model.curve.b.toFixed(2) + '. The multiple falls from <b>' + D.model.size_bands[0].band.p50.toFixed(2) + '×</b> under $100M to <b>' + D.model.size_bands[D.model.size_bands.length - 1].band.p50.toFixed(2) + '×</b> at $2B+. Leave-one-out median miss <b>×' + D.model.curve.loo.median.toFixed(2) + '</b>; ' + Math.round(D.model.curve.loo.within3 * 100) + '% within 3×.</p>' +
     '</section>';
     document.getElementById('rail').innerHTML = html;
   }
@@ -179,10 +202,14 @@
   function renderRadar() {
     var all = ranked();
     var rows = filtered(all);
-    var top = all.slice(0, 3);
-    var html = '<div class="spot-head"><h1>Next launches to farm</h1><p>' +
-      esc(D.stats.watchlist) + ' watchlist protocols and ' + esc(D.stats.on_board - D.stats.watchlist) +
-      ' early ones below the $' + Math.round(D.floor_usd / 1e6) + 'M floor, priced from the snapshot of ' + esc(D.as_of) + '.</p></div>';
+    var top = rows.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 3);
+    var filteredNow = state.q.trim() !== '' || state.cat !== 'all' || state.chain !== 'all' || state.minTvl > 0 || state.watchOnly;
+    var intro = filteredNow
+      ? rows.length.toLocaleString('en-US') + ' of ' + all.length.toLocaleString('en-US') + ' ranked rows match the filters; the cards show the top three of them.'
+      : esc(D.stats.watchlist) + ' watchlist protocols and ' + esc(D.stats.on_board - D.stats.watchlist) +
+        ' early ones below the $' + Math.round(D.floor_usd / 1e6) + 'M floor, priced from the snapshot of ' + esc(D.as_of) +
+        ' · ' + esc(D.stats.accounted) + ' accounted.';
+    var html = '<div class="spot-head"><h1>Next launches to farm</h1><p>' + intro + '</p></div>';
     html += '<div class="spot">' + top.map(function (x) {
       var r = x.row;
       return '<button class="card" data-slug="' + esc(r.slug) + '">' +
@@ -191,20 +218,21 @@
         '<span class="cat">' + esc(r.category || 'uncategorised') + ' · ' + esc((r.chains || []).slice(0, 2).join(', ')) + '</span>' +
         '<div class="val">' + usd(x.v) + '</div>' +
         '<div class="sub">' + usd(r.tvl_usd) + ' TVL · ' + pct(r.change_7d) + ' 7d · ' + age(r.age_days) + ' tokenless</div>' +
+        '<div class="planline"><span class="verdict v-' + r.farm.verdict + '">' + esc(r.farm.verdict.toUpperCase()) + '</span><span>' + esc(r.farm.short) + ' hold</span></div>' +
         '<div class="why">' + esc(firstAction(r)) + '</div>' +
       '</button>';
     }).join('') + '</div>';
 
     html += '<div class="table-wrap"><table><thead><tr>' +
       th('rank', '#') + th('name', 'Protocol') + '<th>Category</th>' + th('tvl', 'TVL') + th('growth', '7d') +
-      th('age', 'Tokenless') + th('value', 'Implied value') + '<th></th>' +
+      th('age', 'Tokenless') +       th('value', 'Implied value') + '<th>Plan</th><th></th>' +
       '</tr></thead><tbody>';
 
     if (rows.length === 0) {
-      html += '<tr><td colspan="8" class="empty">No protocol matches those filters.</td></tr>';
+      html += '<tr><td colspan="9" class="empty">No protocol matches those filters.</td></tr>';
     }
-    var maxShown = Math.max.apply(null, rows.slice(0, 120).map(function (x) { return x.v; }).concat([1]));
-    html += rows.slice(0, 120).map(function (x) {
+    var maxShown = Math.max.apply(null, rows.map(function (x) { return x.v; }).concat([1]));
+    html += rows.map(function (x) {
       var r = x.row;
       return '<tr data-slug="' + esc(r.slug) + '">' +
         '<td class="rk">' + x.rank + '</td>' +
@@ -215,11 +243,13 @@
         '<td class="num"><span class="' + dirOf(r.change_7d) + '">' + pct(r.change_7d) + '</span></td>' +
         '<td class="num">' + age(r.age_days) + '</td>' +
         '<td class="num val"><b>' + usd(x.v) + '</b><span class="bar"><i style="width:' + Math.max(1, Math.min(100, (x.v / maxShown) * 100)).toFixed(1) + '%"></i></span></td>' +
+        '<td class="plan"><span class="verdict v-' + r.farm.verdict + '">' + esc(r.farm.verdict.toUpperCase()) + '</span><span class="plan-sub">' + esc(r.farm.short) + '</span></td>' +
         '<td class="go">›</td></tr>';
     }).join('');
     html += '</tbody></table></div>';
-    html += '<p class="count">Showing ' + Math.min(120, rows.length).toLocaleString('en-US') + ' of ' + rows.length.toLocaleString('en-US') +
-      ' ranked rows · click any row for its model and farm plan · implied value is this radar\'s claim, not make.fun\'s</p>';
+    html += '<p class="count">Showing ' + rows.length.toLocaleString('en-US') +
+      (rows.length === all.length ? ' ranked rows' : ' of ' + all.length.toLocaleString('en-US') + ' ranked rows') +
+      ' · every row is in the page · click any row for its model and farm plan · implied value is this radar\'s claim, not make.fun\'s</p>';
     return html;
   }
 
@@ -239,13 +269,13 @@
 
   /* ---------- live ---------- */
   function renderLive() {
-    var rows = D.live.slice(0, 120);
+    var rows = D.live;
     var max = 1;
     rows.forEach(function (r) { max = Math.max(max, r.ratio); });
+    var cv = D.model.curve;
     return '<div class="spot-head"><h1>What the market already pays for a token</h1><p>' +
-      esc(D.live.length) + ' protocols with a live token and a TVL, the comparables this radar measures itself against.</p></div>' +
-      '<div class="method"><p>Nothing here is hardcoded. For every category the model takes the median of <code>mcap_usd / tvl_usd</code> across the live tokens in that category, and prices a pre-token protocol at that multiple; a category with fewer than three live comparables borrows the market median, <b>' +
-      D.model.global.p50.toFixed(2) + '×</b>. A category median far above it is the market saying it pays a premium for that kind of protocol; one far below says a token at that TVL is worth less than the TVL it holds.</p></div>' +
+      esc(D.live.length) + ' protocols with a live token and a TVL: the training set for one size curve.</p></div>' +
+      '<div class="method"><p>Nothing here is hardcoded. The model fits one log-log curve across all ' + cv.n + ' live-token multiples: <code>mcap ≈ ' + Math.round(Math.exp(cv.a)).toLocaleString('en-US') + ' × TVL^' + cv.b.toFixed(2) + '</code> (R² ' + cv.r2.toFixed(2) + '). The multiple falls with size — <b>' + D.model.size_bands[0].band.p50.toFixed(2) + '×</b> under $100M, <b>' + D.model.size_bands[D.model.size_bands.length - 1].band.p50.toFixed(2) + '×</b> at $2B+ — because the market pays less per dollar of TVL at size. The bands on the method page show the spread around that curve; the curve, not a category median, prices every row.</p></div>' +
       '<div class="table-wrap" style="margin-top:16px"><table class="tight"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">MCap / TVL</th><th class="num">7d</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td><b>' + esc(r.name) + '</b></td><td class="meta">' + esc(r.category || '—') + '</td>' +
@@ -253,38 +283,43 @@
           '<td class="num">' + ratioBar(r.ratio, max) + r.ratio.toFixed(2) + '×</td>' +
           '<td class="num"><span class="' + dirOf(r.change_7d) + '">' + pct(r.change_7d) + '</span></td></tr>';
       }).join('') +
-      '</tbody></table></div><p class="count">Top 120 of ' + D.live.length + ' live-token comparables by market cap.</p>';
+      '</tbody></table></div><p class="count">All ' + D.live.length + ' live-token comparables, by market cap.</p>';
   }
 
   /* ---------- set aside ---------- */
   function renderAside() {
     return '<div class="spot-head"><h1>Set aside, and why</h1><p>Pre-token records the radar does not rank as launch candidates — kept visible so the line is auditable.</p></div>' +
       '<div class="table-wrap"><table class="tight"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Why it is not a launch candidate</th></tr></thead><tbody>' +
-      D.sidelined.slice(0, 80).map(function (r) {
+      D.sidelined.map(function (r) {
         return '<tr><td><b>' + esc(r.name) + '</b><span class="meta">' + esc(r.slug) + '</span></td>' +
           '<td class="meta">' + esc(r.category || '—') + '</td>' +
           '<td class="num">' + usd(r.tvl_usd) + '</td>' +
           '<td class="meta">' + esc(r.reason) + '</td></tr>';
       }).join('') +
-      '</tbody></table></div><p class="count">' + D.sidelined.length.toLocaleString('en-US') + ' protocols set aside; the ' + esc(D.stats.watchlist) + ' watchlist protocols are never set aside.</p>';
+      '</tbody></table></div><p class="count">All ' + D.sidelined.length.toLocaleString('en-US') + ' protocols set aside; the ' + esc(D.stats.watchlist) + ' watchlist protocols are never set aside.</p>';
   }
 
   /* ---------- method ---------- */
   function renderMethod() {
-    var byCat = D.model.by_category.slice(0, 10);
+    var bands = D.model.size_bands;
+    var cv = D.model.curve;
     return '<div class="spot-head"><h1>The model, in full</h1><p>' + esc(D.model.version) + ' · measured on the snapshot of ' + esc(D.as_of) + '</p></div>' +
       '<div class="method">' +
       '<p><code>implied = tvl_usd × comparable multiple × growth × tenure</code></p>' +
-      '<p><b>Comparable multiple.</b> The median <code>mcap_usd / tvl_usd</code> of the live-token protocols in the same category (at least three of them), else the whole live market\'s median. It is measured from the snapshot, never typed in: change the snapshot and the multiple moves.</p>' +
+      '<p><b>Comparable multiple.</b> A log-log size curve fitted on the ' + cv.n + ' live-token protocols: <code>mcap ≈ ' + Math.round(Math.exp(cv.a)).toLocaleString('en-US') + ' × TVL^' + cv.b.toFixed(3) + '</code> (R² ' + cv.r2.toFixed(2) + ' in log space). The multiple falls with size — <b>' + bands[0].band.p50.toFixed(2) + '×</b> under $100M, <b>' + bands[1].band.p50.toFixed(2) + '×</b> at $100M-$500M, <b>' + bands[3].band.p50.toFixed(2) + '×</b> at $1B-$2B — because the market pays less per dollar of TVL at size. A flat market median would price a $2.75B protocol like a $30M one; every row here is read off the curve. It is measured from the snapshot, never typed in: change the snapshot and the curve moves.</p>' +
+      '<p><b>How wrong is it?</b> Leave one live protocol out, refit the curve, and price it: the median miss is <b>×' + cv.loo.median.toFixed(2) + '</b>, ' + Math.round(cv.loo.within3 * 100) + '% land within 3×, and the central half of the misses is ×' + cv.q25.toFixed(2) + ' to ×' + cv.q75.toFixed(2) + '. The range in each detail view is that central half, not a confidence interval; the curve explains part of the spread (R² ' + cv.r2.toFixed(2) + '), and the rest is category, team and narrative, which the snapshot does not carry.</p>' +
       '<p><b>Growth.</b> <code>1 + clamp(change_7d, −60, +150)/100 × ' + S.growth_weight + '</code>, so a week of inflow raises the claim and a week of outflow lowers it, but neither can swamp the TVL a protocol actually holds.</p>' +
       '<p><b>Tenure.</b> <code>' + S.tenure_floor + ' + min(days since DefiLlama began tracking it, ' + S.tenure_days + ')/' + S.tenure_days + ' × ' + S.tenure_range + '</code>: the snapshot dates a protocol from the day DefiLlama began tracking it, which is the only proxy it carries for how long it has run at size without a token. A protocol tracked for years carries more unexpressed value than one listed last month. The snapshot has no listing date for some protocols; those are priced at ' + S.unknown_age_days + ' days, the middle of its own range.</p>' +
-      '<p><b>What it does not do.</b> It does not say a token will be issued, when, or at what price, and it is not an airdrop flag. The watchlist is DefiLlama\'s record of protocols that record no token, not proof that none exists; every row here says "records no token", never "has none".</p>' +
-      '<p><b>The board.</b> ' + D.stats.on_board + ' pre-token protocols ranked by implied value, the ' + esc(D.stats.watchlist) + ' watchlist protocols among them plus ' + (D.stats.on_board - D.stats.watchlist) + ' early ones below the $' + Math.round(D.floor_usd / 1e6) + 'M floor. The watchlist is the floor, never the ceiling — the early rows are the ones a radar exists to find.</p>' +
+      '<p><b>What it does not do.</b> It does not say a token will be issued, when, on which chain, or at what price, and it is not an airdrop flag. The watchlist is DefiLlama\'s record of protocols that record no token, not proof that none exists; every row here says "records no token", never "has none". The snapshot carries no token promises, points programmes or unlock terms; the farm plans are a reading of each category\'s mechanics, not confirmation that a programme exists — check the protocol\'s own docs before you deposit.</p>' +
+      '<p><b>The board.</b> ' + D.stats.on_board + ' pre-token protocols ranked by implied value, the ' + esc(D.stats.watchlist) + ' watchlist protocols among them plus ' + (D.stats.on_board - D.stats.watchlist) + ' early ones below the $' + Math.round(D.floor_usd / 1e6) + 'M floor. Among the ' + esc(D.stats.accounted) + ' protocols the snapshot accounts for, ' + esc(D.stats.on_board) + ' are ranked, ' + esc(D.stats.sidelined) + ' are set aside with a reason, and ' + esc(D.stats.live_token) + ' already carry a live token. The page shows every ranked row, every set-aside record and all 128 live-token comparables, not a top slice: the watchlist is the floor, never the ceiling.</p>' +
+      '<p><b>The verdict.</b> FARM means $250M or more of TVL and a year or more tokenless; WATCH means $50M or more; THIN is below $50M. The label is a size-and-age filter for the plan, not a launch forecast.</p>' +
       '<p><b>Reproducibility.</b> main.ts reads the sealed snapshot, writes board.json, data.js, this page and the dossier; it uses no clock, no randomness and no network, so two runs write the same bytes.</p>' +
       '</div>' +
-      '<div class="table-wrap" style="margin-top:18px"><table class="tight"><thead><tr><th>Category</th><th class="num">Comparables</th><th class="num">25th</th><th class="num">Median</th><th class="num">75th</th></tr></thead><tbody>' +
-      byCat.map(function (c) {
-        return '<tr><td>' + esc(c.category) + '</td><td class="num">' + c.band.n + '</td><td class="num">' + c.band.p25.toFixed(2) + '×</td><td class="num"><b>' + c.band.p50.toFixed(2) + '×</b></td><td class="num">' + c.band.p75.toFixed(2) + '×</td></tr>';
+      '<div class="caveat"><b>What this cannot tell you</b><p>It cannot tell you whether a token will launch, when, on which chain, or at what price. The snapshot has no token promises, points programmes or unlock terms; the watchlist is a record, not proof. The farm plans are a reading of each category\'s mechanics, not confirmation that a programme exists — check the protocol\'s docs before you deposit.</p></div>' +
+      '<p class="count" style="margin-top:18px">The bands below are the market\'s measured multiple in each TVL band; the curve above smooths across them, and the counts show how thin the upper bands are.</p>' +
+      '<div class="table-wrap" style="margin-top:8px"><table class="tight"><thead><tr><th>TVL band</th><th class="num">Comparables</th><th class="num">25th</th><th class="num">Median</th><th class="num">75th</th></tr></thead><tbody>' +
+      bands.map(function (b) {
+        return '<tr><td>' + esc(b.label) + '</td><td class="num">' + b.band.n + '</td><td class="num">' + b.band.p25.toFixed(2) + '×</td><td class="num"><b>' + b.band.p50.toFixed(2) + '×</b></td><td class="num">' + b.band.p75.toFixed(2) + '×</td></tr>';
       }).join('') +
       '<tr><td><b>All live tokens</b></td><td class="num">' + D.model.global.n + '</td><td class="num">' + D.model.global.p25.toFixed(2) + '×</td><td class="num"><b>' + D.model.global.p50.toFixed(2) + '×</b></td><td class="num">' + D.model.global.p75.toFixed(2) + '×</td></tr>' +
       '</tbody></table></div>';
@@ -296,7 +331,7 @@
     if (!state.sel) { host.hidden = true; host.innerHTML = ''; return; }
     var pair = ranked().filter(function (x) { return x.row.slug === state.sel; })[0];
     if (!pair) { host.hidden = true; return; }
-    var r = pair.row, g = growthOf(r), t = tenureOf(r), band = bandOf(r), v = pair.v;
+    var r = pair.row, g = growthOf(r), t = tenureOf(r), band = bandOf(r), v = pair.v, f = r.farm;
     var hiMax = Math.max(band.hi * 1.05, v * 1.15);
     var left = (band.lo / hiMax) * 100;
     var span = ((band.hi - band.lo) / hiMax) * 100;
@@ -311,9 +346,18 @@
       '<div class="eyebrow">Rank ' + pair.rank + ' of ' + D.board.length + (r.on_watchlist ? ' · on the watchlist' : ' · early, below the floor') + '</div>' +
       '<h2>' + esc(r.name) + '</h2>' +
       '<div class="meta">' + esc(r.category || 'uncategorised') + ' · ' + esc((r.chains || []).join(', ') || 'no chains recorded') + '</div>' +
+      '<div class="verdict-row"><span class="verdict v-' + f.verdict + '">' + esc(f.verdict.toUpperCase()) + '</span><span class="meta">' +
+        (f.verdict === 'farm' ? 'size and age clear the $250M / 1y bars' : f.verdict === 'watch' ? 'size clears $50M; age or size is short of the farm bar' : 'below the $50M floor: a research lead, not a position') + '</span></div>' +
       '<div class="hero"><b>' + usd(v) + '</b><span>implied token value</span></div>' +
       '<div class="range"><i style="left:' + left.toFixed(1) + '%;width:' + Math.max(2, span).toFixed(1) + '%"></i><b style="left:' + tick.toFixed(1) + '%"></b></div>' +
       '<div class="range-lbl"><span>' + usd(band.lo) + ' · 25th</span><span>' + usd(v) + '</span><span>' + usd(band.hi) + ' · 75th</span></div>' +
+      '<div class="glance">' +
+        '<div><span>Ticket</span><b>' + usd(f.ticket_usd) + '</b></div>' +
+        '<div><span>Gas</span><b>' + usd(f.gas_usd) + '</b></div>' +
+        '<div><span>Open</span><b>' + esc(f.open) + '</b></div>' +
+        '<div><span>Hold</span><b>' + esc(f.hold) + '</b></div>' +
+      '</div>' +
+      '<p class="note">' + esc(f.summary) + '. The range is the central half of the size curve\'s misses, not a confidence interval.</p>' +
       '<h3>The arithmetic</h3>' +
       '<div class="waterfall">' +
         '<div class="wf"><span>TVL on ' + esc(D.as_of) + '</span><b>' + usd(r.tvl_usd) + '</b></div>' +

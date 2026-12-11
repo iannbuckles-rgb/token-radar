@@ -20,23 +20,33 @@ implied = tvl_usd × comparable multiple × growth × tenure
 
 | Factor | What it is |
 | --- | --- |
-| comparable multiple | median `mcap_usd / tvl_usd` of the live-token protocols in the same category (≥3 of them), else the whole live market's median — 0.21× on this snapshot |
+| comparable multiple | a log-log size curve fitted on the 128 live-token protocols: `mcap ≈ 1,058 × TVL^0.522`, so the multiple falls from 0.28× at $30M to 0.03× at $2.75B; leave-one-out median miss ×3.40, 42% within 3× |
 | growth | `clamp(1 + clamp(change_7d, −60, +150)/100 × 0.35, 0.55, 1.6)` |
 | tenure | `0.78 + min(days tracked tokenless, 1460)/1460 × 0.44`, the snapshot's only proxy for time without a token |
 
+The multiple is a size curve, not a category median: a flat 0.21× would price a $2.75B protocol like a
+$30M one, and a category median for Risk Curators would rest on a single live comparable. The curve is
+fitted from the snapshot on every run; the range in each detail view is the central half of its misses
+(×0.31 to ×4.11), not a confidence interval.
+
 The board carries 197 rows: all 40 watchlist protocols, plus 157 early ones below the $50M floor that a
-radar exists to find. 145 pre-token records are set aside — bridges, staked and wrapped products,
-versioned cuts, exchange products — and the page shows each one with its reason, so the line is
-auditable rather than implied.
+radar exists to find. The snapshot's 758 protocols split into 197 ranked, 145 pre-token records set
+aside — bridges, staked and wrapped products, versioned cuts, exchange products — and 416 that already
+carry a live token. The page shows every ranked row, every set-aside record with its reason, and all 128 live-token
+comparables, so the line is auditable rather than implied. The Plan column marks **FARM** ($250M+ TVL,
+tracked at least a year), **WATCH** ($50M+) and **THIN** (below $50M); the label is a size-and-age filter
+for the plan, not a launch forecast.
 
 ## The dashboard
 
 Static, no framework and no network: `dashboard/index.html`, `app.css` and `app.js` read the data
-`main.ts` writes beside them. It holds the ranked board with sortable columns, search and filters
+`main.ts` writes beside them. It holds all 197 ranked rows with sortable columns, search and filters
 (category, chain, TVL floor, watchlist only), a detail view for each protocol with its arithmetic
-waterfall and farm plan, a page of the live-token comparables the multiple is measured from, the
-set-aside list, and a model sandbox: three sliders re-price and re-rank the whole board live, so the
-number the board states and the arithmetic on the page are visibly one function.
+waterfall, a plan-at-a-glance strip and the farm steps, all 128 live-token comparables, all 145
+set-aside records, and a model sandbox: three sliders re-price and re-rank the whole board live, so the
+number the board states and the arithmetic on the page are visibly one function. The header carries the
+full accounting — 758 = 197 ranked + 145 set aside + 416 live-token — and the size curve's
+leave-one-out miss, so the coverage and the validation are on the first screen.
 
 ## Run it
 
@@ -56,7 +66,7 @@ the folder.
 
 ```
 main.ts                 the program: reads the snapshot, writes the board, the page's data and the dossier
-lib/model.ts            the model: comparables, implied value, farm plans, board assembly
+lib/model.ts            the model: size curve, implied value, farm plans, board assembly
 vendor/makefun-board.ts the dossier library, byte for byte the scorer's own copy
 dashboard/              the page: index.html, app.css, app.js
 screenshots/            the board, a protocol's detail view and a filtered view

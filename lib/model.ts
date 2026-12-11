@@ -4,8 +4,8 @@
 // nothing else: no protocol name is special-cased, and the multiple that converts TVL into a token's
 // value is measured on the snapshot's live-token protocols rather than written down as a constant.
 //
-//   comp     = median mcap_usd / tvl_usd of the live-token protocols in the same category
-//              (the global median when the category has fewer than three comparables)
+//   comp     = a log-log size curve fitted on the live-token protocols' mcap_usd / tvl_usd:
+//              predicted mcap = exp(a) x tvl_usd^b, so the multiple falls as TVL rises
 //   growth   = clamp(change_7d, -60, +150) per cent
 //   tenure   = days the protocol has run tokenless at or above the floor, from listed_at to as_of
 //   implied  = tvl_usd x comp x (1 + growth/100 x GROWTH_WEIGHT) x tenurePremium(tenure)
@@ -36,7 +36,7 @@ interface Snapshot {
   watchlist: string[];
 }
 
-/** A distribution of mcap/TVL multiples: the comparables a category is priced against. */
+/** A distribution of mcap/TVL multiples. */
 interface MultipleBand {
   p25: number;
   p50: number;
@@ -44,10 +44,21 @@ interface MultipleBand {
   n: number;
 }
 
-/** The market's multiples: the whole live market's band, and one band per category. */
-interface Comparables {
-  global: MultipleBand;
-  byCategory: Map<string, MultipleBand>;
+/** One TVL band's market multiples: context for the size curve, not the price itself. */
+interface SizeBand {
+  label: string;
+  band: MultipleBand;
+}
+
+/** The fitted log-log size curve, the central half of its misses, and a leave-one-out test. */
+interface SizeCurve {
+  a: number;
+  b: number;
+  n: number;
+  r2: number;
+  q25: number;
+  q75: number;
+  loo: { median: number; p75: number; within2: number; within3: number };
 }
 
 /** The model's constants, stated on the page and adjustable in the model sandbox. */
@@ -71,12 +82,12 @@ const MODEL: ModelSpec = {
   tenure_range: 0.44,
   tenure_days: 1460,
   unknown_age_days: 540,
-  comp_floor: 0.03,
+  comp_floor: 0.005,
   comp_cap: 6,
 };
 
 /** The model's version label. */
-const MODEL_VERSION = 'radar-2';
+const MODEL_VERSION = 'radar-3';
 
 /** The house's reading of "not a launch candidate": a version marker at the end of the name. */
 const VERSION_MARKER = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
@@ -130,6 +141,15 @@ interface BoardRow {
     growth_multiplier: number;
     tenure_multiplier: number;
   };
+  farm: {
+    ticket_usd: number;
+    gas_usd: number;
+    open: string;
+    hold: string;
+    summary: string;
+    short: string;
+    verdict: 'farm' | 'watch' | 'thin';
+  };
   farm_steps: string[];
 }
 
@@ -169,12 +189,16 @@ interface RadarData {
     version: string;
     spec: ModelSpec;
     global: MultipleBand;
-    by_category: { category: string; band: MultipleBand }[];
+    curve: SizeCurve;
+    size_bands: SizeBand[];
   };
   stats: {
     scanned: number;
     pre_token: number;
+    live_token: number;
+    accounted: number;
     watchlist: number;
+    watchlist_on_board: number;
     on_board: number;
     sidelined: number;
     comparables: number;
@@ -275,31 +299,97 @@ function band(ratios: number[]): MultipleBand {
   };
 }
 
-/** Measure what the market pays for a token at a given TVL, category by category. */
-function comparables(protocols: SnapshotProtocol[]): Comparables {
-  const all: number[] = [];
-  const grouped = new Map<string, number[]>();
+const SIZE_BANDS: { label: string; min: number; max: number }[] = [
+  { label: 'under $100M', min: 0, max: 1e8 },
+  { label: '$100M-$500M', min: 1e8, max: 5e8 },
+  { label: '$500M-$1B', min: 5e8, max: 1e9 },
+  { label: '$1B-$2B', min: 1e9, max: 2e9 },
+  { label: '$2B and up', min: 2e9, max: Infinity },
+];
+
+/** A live-token protocol with a positive TVL: one training point for the size curve. */
+interface Comparable {
+  tvl_usd: number;
+  mcap_usd: number;
+  ratio: number;
+}
+
+/** The live-token comparables, the whole market's multiple band, and the same market cut by TVL. */
+function comparables(protocols: SnapshotProtocol[]): { global: MultipleBand; sizeBands: SizeBand[]; live: Comparable[] } {
+  const live: Comparable[] = [];
   for (const p of protocols) {
     if (p.mcap_usd === null || p.tvl_usd <= 0 || p.mcap_usd <= 0) continue;
     const ratio = p.mcap_usd / p.tvl_usd;
     if (!Number.isFinite(ratio)) continue;
-    all.push(ratio);
-    const key = p.category ?? 'Uncategorised';
-    const list = grouped.get(key);
-    if (list === undefined) grouped.set(key, [ratio]);
-    else list.push(ratio);
+    live.push({ tvl_usd: p.tvl_usd, mcap_usd: p.mcap_usd, ratio });
   }
-  const byCategory = new Map<string, MultipleBand>();
-  for (const [key, list] of grouped) byCategory.set(key, band(list));
-  return { global: band(all), byCategory };
+  if (live.length < 8) fail(`only ${live.length} live-token protocols: the size curve needs at least 8`);
+  const sizeBands = SIZE_BANDS.map((b) => ({
+    label: b.label,
+    band: band(live.filter((x) => x.tvl_usd >= b.min && x.tvl_usd < b.max).map((x) => x.ratio)),
+  }));
+  return { global: band(live.map((x) => x.ratio)), sizeBands, live };
 }
 
-/** The band a protocol is priced against, and the words that name it: its category's when that is measured, the market's otherwise. */
-function bandFor(p: SnapshotProtocol, comps: Comparables): { band: MultipleBand; source: string } {
-  const category = p.category ?? 'Uncategorised';
-  const local = comps.byCategory.get(category);
-  if (local !== undefined && local.n >= 3) return { band: local, source: `${category} comparables` };
-  return { band: comps.global, source: 'the whole live market' };
+/** Fit log(mcap) = a + b log(tvl) on a set of live-token protocols. */
+function fitCurve(rows: Comparable[]): { a: number; b: number; r2: number } {
+  if (rows.length < 8) fail(`a size curve needs 8 live-token protocols, not ${rows.length}`);
+  const xs = rows.map((p) => Math.log(p.tvl_usd));
+  const ys = rows.map((p) => Math.log(p.mcap_usd));
+  const mx = xs.reduce((s, x) => s + x, 0) / xs.length;
+  const my = ys.reduce((s, y) => s + y, 0) / ys.length;
+  let num = 0;
+  let den = 0;
+  xs.forEach((x, i) => {
+    num += (x - mx) * (ys[i]! - my);
+    den += (x - mx) ** 2;
+  });
+  if (!(den > 0)) fail('every live-token protocol has the same TVL: no size curve');
+  const b = num / den;
+  const a = my - b * mx;
+  let ssRes = 0;
+  let ssTot = 0;
+  xs.forEach((x, i) => {
+    const e = ys[i]! - (a + b * x);
+    ssRes += e * e;
+    ssTot += (ys[i]! - my) ** 2;
+  });
+  return { a, b, r2: ssTot > 0 ? 1 - ssRes / ssTot : 0 };
+}
+
+function predictedMcap(curve: { a: number; b: number }, tvl: number): number {
+  return Math.exp(curve.a + curve.b * Math.log(tvl));
+}
+
+/** The curve, the central half of its misses, and a leave-one-out test of the same fit. */
+function sizeCurve(rows: Comparable[]): SizeCurve {
+  const fit = fitCurve(rows);
+  const residuals = rows.map((p) => p.mcap_usd / predictedMcap(fit, p.tvl_usd)).sort((a, b) => a - b);
+  const misses: number[] = [];
+  for (const p of rows) {
+    const fold = fitCurve(rows.filter((x) => x !== p));
+    const predicted = predictedMcap(fold, p.tvl_usd);
+    const miss = Math.max(p.mcap_usd / predicted, predicted / p.mcap_usd);
+    if (Number.isFinite(miss)) misses.push(miss);
+  }
+  misses.sort((a, b) => a - b);
+  return {
+    ...fit,
+    n: rows.length,
+    q25: quantile(residuals, 0.25),
+    q75: quantile(residuals, 0.75),
+    loo: {
+      median: quantile(misses, 0.5),
+      p75: quantile(misses, 0.75),
+      within2: misses.filter((x) => x <= 2).length / misses.length,
+      within3: misses.filter((x) => x <= 3).length / misses.length,
+    },
+  };
+}
+
+/** The curve's predicted mcap/TVL multiple at one TVL. */
+function multipleAt(curve: SizeCurve, tvl: number): number {
+  return predictedMcap(curve, tvl) / tvl;
 }
 
 function clamp(value: number, low: number, high: number): number {
@@ -319,11 +409,11 @@ function growthMultiplier(change: number | null, spec: ModelSpec): { pct: number
 }
 
 /** Score one pre-token protocol: the implied value and the components that produced it. */
-function score(p: SnapshotProtocol, snapshot: Snapshot, comps: Comparables, spec: ModelSpec) {
-  const { band: b, source } = bandFor(p, comps);
-  const comp = clamp(b.p50, spec.comp_floor, spec.comp_cap);
-  const low = clamp(b.p25, spec.comp_floor, spec.comp_cap);
-  const high = clamp(b.p75, spec.comp_floor, spec.comp_cap);
+function score(p: SnapshotProtocol, snapshot: Snapshot, curve: SizeCurve, spec: ModelSpec) {
+  const predicted = multipleAt(curve, p.tvl_usd);
+  const comp = clamp(predicted, spec.comp_floor, spec.comp_cap);
+  const low = clamp(predicted * curve.q25, spec.comp_floor, spec.comp_cap);
+  const high = clamp(predicted * curve.q75, spec.comp_floor, spec.comp_cap);
   const growth = growthMultiplier(p.change_7d, spec);
   const age = daysBetween(p.listed_at, snapshot.as_of);
   const tenure = tenurePremium(age, spec);
@@ -334,8 +424,8 @@ function score(p: SnapshotProtocol, snapshot: Snapshot, comps: Comparables, spec
     high: Math.max(1, Math.round(p.tvl_usd * high * growth.mult * tenure)),
     age,
     comp,
-    comp_n: b.n,
-    comp_source: source,
+    comp_n: curve.n,
+    comp_source: 'the fitted size curve',
     growth_pct: growth.pct,
     growth_mult: growth.mult,
     tenure_mult: tenure,
@@ -348,10 +438,15 @@ function ticketFor(tvl: number): number {
   return [250, 500, 1_000, 2_500, 5_000, 10_000].find((step) => raw <= step) ?? 25_000;
 }
 
-/** An all-in cost estimate for a deposit-and-withdraw cycle, in dollars of gas and fees. */
-function cycleCost(tvl: number, chains: number): number {
-  const base = tvl >= 5e9 ? 240 : tvl >= 1e9 ? 140 : tvl >= 2e8 ? 80 : 45;
-  return base + Math.max(0, chains - 1) * 35;
+/** An all-in cost estimate for a deposit-and-withdraw cycle on the plan's first chain, in dollars. */
+function cycleCost(tvl: number, chain: string): number {
+  const c = chain.toLowerCase();
+  const base = c.includes('ethereum') ? 45
+    : /base|arbitrum|optimism|ink|unichain|polygon|bnb/.test(c) ? 6
+    : /solana|tron/.test(c) ? 2
+    : 12;
+  const size = tvl >= 1e9 ? 10 : tvl >= 2e8 ? 5 : 2;
+  return base + size;
 }
 
 function weeksFor(tvl: number): string {
@@ -364,24 +459,108 @@ interface PlanContext {
   name: string;
   chain: string;
   secondary: string;
+  ticketUsd: number;
   ticket: string;
   gas: string;
   weeks: string;
   tvl: string;
+  open: string;
+  hold: string;
+  summary: string;
+  short: string;
+}
+
+function shortUsd(n: number): string {
+  return n >= 1000 ? `$${n / 1000}K` : `$${n}`;
+}
+
+function openFor(group: Group): string {
+  switch (group) {
+    case 'vault':
+    case 'restaking':
+      return '20-30 min';
+    case 'platform':
+    case 'staking':
+      return '10 min';
+    case 'prediction':
+      return '15 min';
+    case 'lending':
+    case 'derivatives':
+      return '30 min';
+    case 'bridge':
+    case 'liquidity':
+      return '20-40 min';
+    case 'rwa':
+      return '20-60 min';
+    case 'cdp':
+      return '30 min';
+    default:
+      return '20-40 min';
+  }
+}
+
+function holdShortFor(tvl: number): string {
+  if (tvl >= 5e9) return '2-3 wk';
+  if (tvl >= 1e9) return '3-4 wk';
+  return '4-6 wk';
 }
 
 function planContext(p: SnapshotProtocol): PlanContext {
   const chain = p.chains.length > 0 ? p.chains[0]! : 'its main chain';
   const secondary = p.chains.length > 1 ? p.chains[1]! : chain;
+  const group = groupOf(p.category);
+  const ticket = group === 'platform' ? 250 : ticketFor(p.tvl_usd);
+  const gas = cycleCost(p.tvl_usd, chain);
+  const open = openFor(group);
+  const hold = holdShortFor(p.tvl_usd);
   return {
     name: p.name,
     chain,
     secondary,
-    ticket: ticketFor(p.tvl_usd).toLocaleString('en-US'),
-    gas: `$${cycleCost(p.tvl_usd, p.chains.length).toLocaleString('en-US')}`,
+    ticketUsd: ticket,
+    ticket: ticket.toLocaleString('en-US'),
+    gas: `$${gas.toLocaleString('en-US')}`,
     weeks: weeksFor(p.tvl_usd),
     tvl: `$${Math.round(p.tvl_usd / 1e6).toLocaleString('en-US')}M`,
+    open,
+    hold,
+    summary: `$${ticket.toLocaleString('en-US')} ticket · $${gas.toLocaleString('en-US')} gas · ${open} · ${hold} hold`,
+    short: `${shortUsd(ticket)} · ${hold}`,
   };
+}
+
+/** Farm steps for a protocol, chosen by what its category actually asks a user to do. */
+function platformAction(category: string | null): string {
+  switch (category) {
+    case 'Launchpad':
+      return 'complete one launch or join one sale';
+    case 'Payments':
+      return 'route one payment';
+    case 'Privacy':
+      return 'make one private transfer';
+    case 'Token Locker':
+      return 'lock a small position for the minimum term';
+    case 'OTC Marketplace':
+      return 'quote or fill one OTC trade';
+    case 'NFT Marketplace':
+      return 'list or buy one item';
+    case 'Insurance':
+      return 'buy one cover policy';
+    case 'Crypto Card Issuer':
+      return 'spend a small amount on the card';
+    case 'CeDeFi':
+      return 'use the product with a small balance';
+    case 'DOR':
+      return 'join one DOR round';
+    case 'Governance Incentives':
+      return 'delegate or vote once';
+    case 'Stablecoin Wrapper':
+      return 'wrap and hold a small stablecoin balance';
+    case 'Chain':
+      return 'use one app on the chain';
+    default:
+      return 'use its product';
+  }
 }
 
 /** Farm steps for a protocol, chosen by what its category actually asks a user to do. */
@@ -390,7 +569,71 @@ function farmPlan(p: SnapshotProtocol): FarmStep[] {
   const group = groupOf(p.category);
   const steps: FarmStep[] = [];
 
-  if (group === 'liquidity') {
+  if (group === 'vault') {
+    steps.push({
+      text: `Open ${c.name}'s own vault page and pick the vault or basket it runs on ${c.chain}; deposit $${c.ticket}. The manager earns fees on assets it manages, so a deposit into the vault is the position a token would reward — not a trade against it.`,
+      cost: `${c.gas} in gas and any deposit or withdrawal fee`,
+      time: '20-30 min',
+    });
+    steps.push({
+      text: `Hold through at least one full monthly fee cycle and keep the position in one vault; moving between vaults resets the depositor record and can put you in a withdrawal queue.`,
+      cost: 'no fee to hold; the vault keeps its own management fee',
+      time: `${c.hold} of holding`,
+    });
+    steps.push({
+      text: `Read ${c.name}'s docs for a points or token plan before adding size: with no announced programme the deposit is a bet on the curator's TVL and fees, not a farm.`,
+      cost: 'no fee',
+      time: '20 min',
+    });
+  } else if (group === 'platform') {
+    steps.push({
+      text: `Use ${c.name} for its own product once a week: ${platformAction(p.category)}. A platform token usually follows repeat usage and volume, not a deposit, so keep a $${c.ticket} activity budget and the rhythm regular.`,
+      cost: `${c.gas} in gas and fees`,
+      time: '10-20 min a week',
+    });
+    steps.push({
+      text: `Keep the same wallet and a steady rhythm for ${c.hold}: a burst of activity in the last week before a snapshot is the pattern most programmes exclude.`,
+      cost: 'no fee',
+      time: '10 min a week',
+    });
+    steps.push({
+      text: `Check ${c.name}'s own docs for a programme before adding volume; with no announcement, the activity is a product test, not a farm.`,
+      cost: 'no fee',
+      time: '20 min',
+    });
+  } else if (group === 'restaking') {
+    steps.push({
+      text: `Deposit $${c.ticket} of the collateral ${c.name} accepts — ETH, a liquid staking token, or BTC where supported — and pick one operator or vault with a fee you can read; a position across two operators is the safer way to count secured value.`,
+      cost: `${c.gas} in gas and any vault fee`,
+      time: '20-30 min',
+    });
+    steps.push({
+      text: `Hold through one full reward or slashing cycle and keep the position in one operator; moving it resets the record, and a slashing event can cost more than the points.`,
+      cost: 'the operator or vault fee, usually 5-15% of rewards',
+      time: `${c.hold} of holding`,
+    });
+    steps.push({
+      text: `Read the restaking programme's eligibility rules before adding size: several only count deposits made before a snapshot date, and a late deposit earns nothing.`,
+      cost: 'no fee',
+      time: '20 min',
+    });
+  } else if (group === 'cdp') {
+    steps.push({
+      text: `Open a CDP through ${c.name} on ${c.chain} and lock $${c.ticket} of the collateral it accepts; mint the stablecoin at 60-70% of the collateral's value. A CDP token follows stablecoin supply and active positions, not a deposit parked in a pool.`,
+      cost: `${c.gas} in gas to open and mint`,
+      time: '30 min',
+    });
+    steps.push({
+      text: `Keep the collateral ratio above 1.6 and set an alert before you mint; a drop through the liquidation line costs the collateral, not just the points.`,
+      cost: 'the stability fee, usually 2-8% a year on the minted amount',
+      time: `${c.hold} of holding`,
+    });
+    steps.push({
+      text: `Read ${c.name}'s docs for a points or token plan before adding collateral; with no announced programme, the mint is a bet on stablecoin supply, not a farm.`,
+      cost: 'no fee',
+      time: '20 min',
+    });
+  } else if (group === 'liquidity') {
     steps.push({
       text: `Bridge or withdraw $${c.ticket} of the pair ${c.name} trades into a wallet you control on ${c.chain}, then approve the pool contract; keep the deposit under 5% of the pool so your own entry does not move the price.`,
       cost: `${c.gas} in gas and approvals`,
@@ -472,7 +715,7 @@ function farmPlan(p: SnapshotProtocol): FarmStep[] {
       cost: `${c.gas}`,
       time: `${c.weeks}`,
     });
-  } else if (group === 'rwa' || group === 'ai') {
+  } else if (group === 'rwa') {
     steps.push({
       text: `Verify the wallet and complete any identity step ${c.name} asks for before depositing; these protocols usually require an allowlisted address, and a deposit from an unverified wallet earns nothing.`,
       cost: 'no fee beyond a signature',
@@ -520,32 +763,32 @@ function farmPlan(p: SnapshotProtocol): FarmStep[] {
   return steps;
 }
 
-type Group = 'liquidity' | 'lending' | 'derivatives' | 'prediction' | 'bridge' | 'rwa' | 'ai' | 'staking';
+type Group = 'liquidity' | 'lending' | 'derivatives' | 'prediction' | 'bridge' | 'rwa' | 'staking' | 'vault' | 'platform' | 'restaking' | 'cdp';
 
 /** Every category the snapshot carries, by what it asks a user to do; a category with no board row still belongs here. */
 const GROUPS: Record<string, Group> = {
   Dexs: 'liquidity',
-  'Liquidity Manager': 'liquidity',
-  Yield: 'liquidity',
-  'Yield Aggregator': 'liquidity',
-  Farm: 'liquidity',
-  'Leveraged Farming': 'liquidity',
-  'Basis Trading': 'liquidity',
-  Indexes: 'liquidity',
-  'Onchain Capital Allocator': 'liquidity',
-  'Risk Curators': 'liquidity',
-  'Collateral Management': 'liquidity',
-  Launchpad: 'liquidity',
+  'Liquidity Manager': 'vault',
+  Yield: 'vault',
+  'Yield Aggregator': 'vault',
+  Farm: 'vault',
+  'Leveraged Farming': 'vault',
+  'Basis Trading': 'vault',
+  Indexes: 'vault',
+  'Onchain Capital Allocator': 'vault',
+  'Risk Curators': 'vault',
+  'Collateral Management': 'vault',
+  Launchpad: 'platform',
   Lending: 'lending',
-  CDP: 'lending',
-  'CDP Manager': 'lending',
+  CDP: 'cdp',
+  'CDP Manager': 'cdp',
   'Uncollateralized Lending': 'lending',
-  'Collateral Markets': 'lending',
+  'Collateral Markets': 'restaking',
   'Interest Rate Derivatives': 'lending',
-  'Algo-Stables': 'lending',
-  'Dual-Token Stablecoin': 'lending',
-  'Stablecoin Issuer': 'lending',
-  'Reserve Currency': 'lending',
+  'Algo-Stables': 'cdp',
+  'Dual-Token Stablecoin': 'cdp',
+  'Stablecoin Issuer': 'cdp',
+  'Reserve Currency': 'cdp',
   Derivatives: 'derivatives',
   Options: 'derivatives',
   'Options Vault': 'derivatives',
@@ -554,24 +797,24 @@ const GROUPS: Record<string, Group> = {
   Bridge: 'bridge',
   'Cross Chain Bridge': 'bridge',
   'Canonical Bridge': 'bridge',
-  Chain: 'bridge',
-  Payments: 'bridge',
-  Privacy: 'bridge',
-  'Token Locker': 'bridge',
-  'OTC Marketplace': 'bridge',
-  'NFT Marketplace': 'bridge',
-  Insurance: 'bridge',
-  'Crypto Card Issuer': 'bridge',
-  CeDeFi: 'bridge',
-  DOR: 'bridge',
+  Chain: 'platform',
+  Payments: 'platform',
+  Privacy: 'platform',
+  'Token Locker': 'platform',
+  'OTC Marketplace': 'platform',
+  'NFT Marketplace': 'platform',
+  Insurance: 'platform',
+  'Crypto Card Issuer': 'platform',
+  CeDeFi: 'platform',
+  DOR: 'platform',
   'Decentralized BTC': 'bridge',
   'Anchor BTC': 'bridge',
-  'Governance Incentives': 'bridge',
-  'Stablecoin Wrapper': 'bridge',
+  'Governance Incentives': 'platform',
+  'Stablecoin Wrapper': 'platform',
   RWA: 'rwa',
-  'Decentralized AI': 'ai',
-  'AI Agents': 'ai',
-  Restaking: 'staking',
+  'Decentralized AI': 'platform',
+  'AI Agents': 'platform',
+  Restaking: 'restaking',
   'Staking Pool': 'staking',
 };
 
@@ -588,6 +831,7 @@ function stepText(step: FarmStep): string {
 /** Build the ranked board and the dashboard data from one snapshot. */
 export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: RadarData } {
   const comps = comparables(snapshot.protocols);
+  const curve = sizeCurve(comps.live);
   const watchlist = new Set(snapshot.watchlist);
   const board: BoardRow[] = [];
   const plans = new Map<string, FarmStep[]>();
@@ -617,8 +861,11 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
       sidelined.push({ slug: p.slug, name: p.name, category: p.category, chains: p.chains, tvl_usd: p.tvl_usd, reason });
       continue;
     }
-    const scored = score(p, snapshot, comps, MODEL);
+    const scored = score(p, snapshot, curve, MODEL);
     const plan = farmPlan(p);
+    const c = planContext(p);
+    const verdict: 'farm' | 'watch' | 'thin' =
+      p.tvl_usd >= 2.5e8 && (scored.age ?? 0) >= 365 ? 'farm' : p.tvl_usd >= 5e7 ? 'watch' : 'thin';
     plans.set(p.slug, plan);
     board.push({
       rank: 0,
@@ -644,6 +891,15 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
         growth_multiplier: scored.growth_mult,
         tenure_multiplier: scored.tenure_mult,
       },
+      farm: {
+        ticket_usd: c.ticketUsd,
+        gas_usd: cycleCost(p.tvl_usd, p.chains[0] ?? ''),
+        open: c.open,
+        hold: c.hold,
+        summary: c.summary,
+        short: c.short,
+        verdict,
+      },
       farm_steps: plan.map(stepText),
     });
   }
@@ -664,17 +920,19 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
       version: MODEL_VERSION,
       spec: MODEL,
       global: comps.global,
-      by_category: [...comps.byCategory.entries()]
-        .map(([category, b]) => ({ category, band: b }))
-        .sort((a, b) => b.band.n - a.band.n),
+      curve,
+      size_bands: comps.sizeBands,
     },
     stats: {
       scanned: snapshot.protocols.length,
       pre_token: preToken,
+      live_token: snapshot.protocols.length - preToken,
+      accounted: snapshot.protocols.length,
       watchlist: snapshot.watchlist.length,
+      watchlist_on_board: board.filter((row) => row.on_watchlist).length,
       on_board: board.length,
       sidelined: sidelined.length,
-      comparables: comps.global.n,
+      comparables: curve.n,
       total_implied: board.reduce((sum, row) => sum + row.implied_value_usd, 0),
     },
     board: board.map((row) => ({ ...row, farm_plan: plans.get(row.slug) ?? [] })),
