@@ -226,7 +226,7 @@
     if (rows.length === 0) {
       html += '<div class="empty">No protocol matches those filters.</div>';
     } else {
-    html += '<div class="table-wrap"><table><thead><tr>' +
+    html += sortBar() + '<div class="table-wrap board-table"><table><thead><tr>' +
       th('rank', '#') + th('name', 'Protocol') + '<th>Category</th>' + th('tvl', 'TVL') + th('growth', '7d') +
       th('age', 'Tokenless') +       th('value', 'Implied value') + '<th>Plan</th><th></th>' +
       '</tr></thead><tbody>';
@@ -251,6 +251,15 @@
       (rows.length === all.length ? ' ranked rows' : ' of ' + all.length.toLocaleString('en-US') + ' ranked rows') +
       ' · every row is in the page · click any row for its model and farm plan · implied value is this radar\'s claim, not make.fun\'s</p>';
     return html;
+  }
+
+  var SORT_OPTIONS = [['rank', '#'], ['name', 'Protocol'], ['tvl', 'TVL'], ['growth', '7d'], ['age', 'Tokenless'], ['value', 'Implied value']];
+  function sortBar() {
+    var opts = SORT_OPTIONS.map(function (o) {
+      return '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('');
+    return '<div class="sort-bar"><label><span>Sort</span><select id="sortm">' + opts + '</select></label>' +
+      '<button class="sort-dir" id="dirm" aria-label="Reverse the sort order">' + (state.dir < 0 ? '↓' : '↑') + '</button></div>';
   }
 
   function th(key, label) {
@@ -405,6 +414,7 @@
     }
     var row = t.closest ? t.closest('[data-slug]') : null;
     if (row) { state.sel = row.getAttribute('data-slug'); renderDrawer(); return; }
+    if (t.id === 'dirm') { state.dir = -state.dir; renderMain(); return; }
     if (t.id === 'close') { state.sel = null; renderDrawer(); return; }
     if (t.id === 'reset') {
       state.gw = S.growth_weight; state.tr = S.tenure_range; state.cm = 1;
@@ -419,6 +429,7 @@
     if (t.id === 'chain') { state.chain = t.value; renderMain(); return; }
     if (t.id === 'tvl') { state.minTvl = Number(t.value); renderMain(); return; }
     if (t.id === 'wl') { state.watchOnly = t.checked; renderMain(); return; }
+    if (t.id === 'sortm') { state.sort = t.value; state.dir = t.value === 'name' ? 1 : -1; renderMain(); return; }
     if (t.id === 'gw' || t.id === 'tr' || t.id === 'cm') {
       var v = Number(t.value);
       if (t.id === 'gw') state.gw = v;
