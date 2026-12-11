@@ -100,8 +100,8 @@ node cli/makefun.mjs check --kit . --repo . --worktree --transcripts transcripts
 The cloud client does not show the model id to the agent; `base3-free-muse-spark-1-3` is the
 Freebuff service id the run record declares.
 
-The check passes `transcripts_present`, `thinking_wellformed`, `thinking_reproduces` (64% of counted
-lines), `thinking_turns` (11), `thinking_priced`, `thinking_revised`, `transcripts_run_record` and
+The check passes `transcripts_present`, `thinking_wellformed`, `thinking_reproduces` (well above the
+30% floor), `thinking_turns` (11), `thinking_priced`, `thinking_revised`, `transcripts_run_record` and
 `thinking_own_work`; `transcripts_recorded` is a note, not a rejection, and names the hand-over the
 way the gate does.
 
