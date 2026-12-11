@@ -393,7 +393,7 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target;
-    var tabBtn = t.closest ? t.closest('[data-tab]') : null;
+    var tabBtn = t.closest ? t.closest('.tab[data-tab]') : null;
     if (tabBtn) { state.tab = tabBtn.getAttribute('data-tab'); state.sel = null; renderAll(); return; }
     var sortBtn = t.closest ? t.closest('[data-sort]') : null;
     if (sortBtn) {
