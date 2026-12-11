@@ -29,13 +29,14 @@ $30M one, and a category median for Risk Curators would rest on a single live co
 fitted from the snapshot on every run; the range in each detail view is the central half of its misses
 (×0.31 to ×4.11), not a confidence interval.
 
-The board carries 197 rows: all 40 watchlist protocols, plus 157 early ones below the $50M floor that a
-radar exists to find. The snapshot's 758 protocols split into 197 ranked, 145 pre-token records set
+The board carries 197 rows: all 40 watchlist protocols, plus 157 other pre-token protocols outside the
+watchlist that a radar exists to find. The snapshot's 758 protocols split into 197 ranked, 145 pre-token records set
 aside — bridges, staked and wrapped products, versioned cuts, exchange products — and 416 that already
 carry a live token. The page shows every ranked row, every set-aside record with its reason, and all 128 live-token
-comparables, so the line is auditable rather than implied. The Plan column marks **FARM** ($250M+ TVL,
-tracked at least a year), **WATCH** ($50M+) and **THIN** (below $50M); the label is a size-and-age filter
-for the plan, not a launch forecast.
+comparables, so the line is auditable rather than implied. The other 288 of the 416 live-token
+protocols lack a TVL or a market cap; they are counted in the accounting but not priced. The Plan
+column marks **FARM** ($250M+ TVL, tracked at least a year), **WATCH** ($50M+) and **THIN** (below
+$50M); the label is a size-and-age filter for the plan, not a launch forecast.
 
 ## The dashboard
 
@@ -51,7 +52,7 @@ leave-one-out miss, so the coverage and the validation are on the first screen.
 ## Run it
 
 ```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input kit/token-radar-01-kit/input/snapshot.json
 ```
 
 Node 22.18 or later, standard library only. The program writes `out/board.json`, `out/data.js`,
@@ -62,11 +63,25 @@ network, so two runs write the same bytes. In the grader it reads `/input/snapsh
 Open `out/dashboard/index.html` in a browser to use the radar; the page loads `../data.js` from beside
 the folder.
 
+## Checks
+
+```sh
+node checks/plan-checks.mjs
+```
+
+The plan check reads `out/board.json`. It fails if a platform row carries a deposit-scale ticket, if
+the gas figure does not match the first chain the plan names, or if a plan's group or action disagrees
+with the protocol's category. It also runs three deliberately broken fixtures and fails if it does not
+catch each one.
+
 ## Layout
 
 ```
 main.ts                 the program: reads the snapshot, writes the board, the page's data and the dossier
-lib/model.ts            the model: size curve, implied value, farm plans, board assembly
+lib/model.ts            the model: snapshot parsing, implied value, board assembly
+lib/curve.ts            the measured size curve, bands and leave-one-out test
+lib/plans.ts            the category/group map, plan context and plan content
+checks/plan-checks.mjs  the plan-content regression guard
 vendor/makefun-board.ts the dossier library, byte for byte the scorer's own copy
 dashboard/              the page: index.html, app.css, app.js
 screenshots/            the board, a protocol's detail view and a filtered view

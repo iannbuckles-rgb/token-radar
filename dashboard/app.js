@@ -48,7 +48,7 @@
   // The model, as lib/model.ts states it: tvl x comparable multiple x growth x tenure.
   function growthOf(row) {
     var p = clamp(row.change_7d === null || row.change_7d === undefined ? 0 : row.change_7d, S.growth_floor, S.growth_cap);
-    return { pct: p, mult: clamp(1 + (p / 100) * state.gw, 0.55, 1.6) };
+    return { pct: p, mult: clamp(1 + (p / 100) * state.gw, S.growth_mult_floor, S.growth_mult_cap) };
   }
   function tenureOf(row) {
     var a = row.age_days === null || row.age_days === undefined ? S.unknown_age_days : row.age_days;
@@ -56,7 +56,7 @@
   }
   function valueOf(row) {
     var g = growthOf(row);
-    return Math.max(1, Math.round(row.tvl_usd * row.model.comp * state.cm * g.mult * tenureOf(row)));
+    return Math.max(S.value_floor, Math.round(row.tvl_usd * row.model.comp * state.cm * g.mult * tenureOf(row)));
   }
   function bandOf(row) {
     var base = valueOf(row);
@@ -207,13 +207,13 @@
     var intro = filteredNow
       ? rows.length.toLocaleString('en-US') + ' of ' + all.length.toLocaleString('en-US') + ' ranked rows match the filters; the cards show the top three of them.'
       : esc(D.stats.watchlist) + ' watchlist protocols and ' + esc(D.stats.on_board - D.stats.watchlist) +
-        ' early ones below the $' + Math.round(D.floor_usd / 1e6) + 'M floor, priced from the snapshot of ' + esc(D.as_of) +
+        ' other pre-token protocols outside the watchlist, priced from the snapshot of ' + esc(D.as_of) +
         ' · ' + esc(D.stats.accounted) + ' accounted.';
     var html = '<div class="spot-head"><h1>Next launches to farm</h1><p>' + intro + '</p></div>';
     html += '<div class="spot">' + top.map(function (x) {
       var r = x.row;
       return '<button class="card" data-slug="' + esc(r.slug) + '">' +
-        '<span class="rk">RANK ' + x.rank + (r.on_watchlist ? ' · WATCHLIST' : ' · EARLY') + '</span>' +
+        '<span class="rk">RANK ' + x.rank + (r.on_watchlist ? ' · WATCHLIST' : ' · OTHER') + '</span>' +
         '<h3>' + esc(r.name) + '</h3>' +
         '<span class="cat">' + esc(r.category || 'uncategorised') + ' · ' + esc((r.chains || []).slice(0, 2).join(', ')) + '</span>' +
         '<div class="val">' + usd(x.v) + '</div>' +
@@ -303,6 +303,7 @@
   function renderMethod() {
     var bands = D.model.size_bands;
     var cv = D.model.curve;
+    var farmYears = S.farm_age_days / 365;
     return '<div class="spot-head"><h1>The model, in full</h1><p>' + esc(D.model.version) + ' · measured on the snapshot of ' + esc(D.as_of) + '</p></div>' +
       '<div class="method">' +
       '<p><code>implied = tvl_usd × comparable multiple × growth × tenure</code></p>' +
@@ -310,12 +311,11 @@
       '<p><b>How wrong is it?</b> Leave one live protocol out, refit the curve, and price it: the median miss is <b>×' + cv.loo.median.toFixed(2) + '</b>, ' + Math.round(cv.loo.within3 * 100) + '% land within 3×, and the central half of the misses is ×' + cv.q25.toFixed(2) + ' to ×' + cv.q75.toFixed(2) + '. The range in each detail view is that central half, not a confidence interval; the curve explains part of the spread (R² ' + cv.r2.toFixed(2) + '), and the rest is category, team and narrative, which the snapshot does not carry.</p>' +
       '<p><b>Growth.</b> <code>1 + clamp(change_7d, −60, +150)/100 × ' + S.growth_weight + '</code>, so a week of inflow raises the claim and a week of outflow lowers it, but neither can swamp the TVL a protocol actually holds.</p>' +
       '<p><b>Tenure.</b> <code>' + S.tenure_floor + ' + min(days since DefiLlama began tracking it, ' + S.tenure_days + ')/' + S.tenure_days + ' × ' + S.tenure_range + '</code>: the snapshot dates a protocol from the day DefiLlama began tracking it, which is the only proxy it carries for how long it has run at size without a token. A protocol tracked for years carries more unexpressed value than one listed last month. The snapshot has no listing date for some protocols; those are priced at ' + S.unknown_age_days + ' days, the middle of its own range.</p>' +
-      '<p><b>What it does not do.</b> It does not say a token will be issued, when, on which chain, or at what price, and it is not an airdrop flag. The watchlist is DefiLlama\'s record of protocols that record no token, not proof that none exists; every row here says "records no token", never "has none". The snapshot carries no token promises, points programmes or unlock terms; the farm plans are a reading of each category\'s mechanics, not confirmation that a programme exists — check the protocol\'s own docs before you deposit.</p>' +
-      '<p><b>The board.</b> ' + D.stats.on_board + ' pre-token protocols ranked by implied value, the ' + esc(D.stats.watchlist) + ' watchlist protocols among them plus ' + (D.stats.on_board - D.stats.watchlist) + ' early ones below the $' + Math.round(D.floor_usd / 1e6) + 'M floor. Among the ' + esc(D.stats.accounted) + ' protocols the snapshot accounts for, ' + esc(D.stats.on_board) + ' are ranked, ' + esc(D.stats.sidelined) + ' are set aside with a reason, and ' + esc(D.stats.live_token) + ' already carry a live token. The page shows every ranked row, every set-aside record and all 128 live-token comparables, not a top slice: the watchlist is the floor, never the ceiling.</p>' +
-      '<p><b>The verdict.</b> FARM means $250M or more of TVL and a year or more tokenless; WATCH means $50M or more; THIN is below $50M. The label is a size-and-age filter for the plan, not a launch forecast.</p>' +
+      '<p><b>The board.</b> ' + D.stats.on_board + ' pre-token protocols ranked by implied value, the ' + esc(D.stats.watchlist) + ' watchlist protocols among them plus ' + (D.stats.on_board - D.stats.watchlist) + ' other pre-token protocols outside the watchlist. Among the ' + esc(D.stats.accounted) + ' protocols the snapshot accounts for, ' + esc(D.stats.on_board) + ' are ranked, ' + esc(D.stats.sidelined) + ' are set aside with a reason, and ' + esc(D.stats.live_token) + ' already carry a live token. The page shows every ranked row, every set-aside record and all ' + esc(D.stats.comparables) + ' live-token comparables, not a top slice: the ' + esc(D.stats.live_token - D.stats.comparables) + ' live-token protocols without both a TVL and a market cap are counted in the ' + esc(D.stats.live_token) + ' but not priced, and the watchlist is the floor, never the ceiling.</p>' +
+      '<p><b>The verdict.</b> FARM means $' + Math.round(S.farm_tvl_floor / 1e6) + 'M or more of TVL and ' + (farmYears === 1 ? '1 year' : farmYears + ' years') + ' or more tokenless; WATCH means $' + Math.round(S.watch_tvl_floor / 1e6) + 'M or more; THIN is below $' + Math.round(S.watch_tvl_floor / 1e6) + 'M. The label is a size-and-age filter for the plan, not a launch forecast.</p>' +
       '<p><b>Reproducibility.</b> main.ts reads the sealed snapshot, writes board.json, data.js, this page and the dossier; it uses no clock, no randomness and no network, so two runs write the same bytes.</p>' +
       '</div>' +
-      '<div class="caveat"><b>What this cannot tell you</b><p>It cannot tell you whether a token will launch, when, on which chain, or at what price. The snapshot has no token promises, points programmes or unlock terms; the watchlist is a record, not proof. The farm plans are a reading of each category\'s mechanics, not confirmation that a programme exists — check the protocol\'s docs before you deposit.</p></div>' +
+      '<div class="caveat"><b>What this cannot tell you</b><p>It cannot tell you whether a token will launch, when, on which chain, or at what price. The watchlist is DefiLlama\'s record of protocols that record no token, not proof that none exists; every row here says "records no token", never "has none". The snapshot has no token promises, points programmes or unlock terms; the farm plans are a reading of each category\'s mechanics, not confirmation that a programme exists — check the protocol\'s docs before you deposit.</p></div>' +
       '<p class="count" style="margin-top:18px">The bands below are the market\'s measured multiple in each TVL band; the curve above smooths across them, and the counts show how thin the upper bands are.</p>' +
       '<div class="table-wrap" style="margin-top:8px"><table class="tight"><thead><tr><th>TVL band</th><th class="num">Comparables</th><th class="num">25th</th><th class="num">Median</th><th class="num">75th</th></tr></thead><tbody>' +
       bands.map(function (b) {
@@ -343,11 +343,11 @@
 
     host.innerHTML =
       '<button class="close" id="close">Close</button>' +
-      '<div class="eyebrow">Rank ' + pair.rank + ' of ' + D.board.length + (r.on_watchlist ? ' · on the watchlist' : ' · early, below the floor') + '</div>' +
+      '<div class="eyebrow">Rank ' + pair.rank + ' of ' + D.board.length + (r.on_watchlist ? ' · on the watchlist' : ' · off the watchlist') + '</div>' +
       '<h2>' + esc(r.name) + '</h2>' +
       '<div class="meta">' + esc(r.category || 'uncategorised') + ' · ' + esc((r.chains || []).join(', ') || 'no chains recorded') + '</div>' +
       '<div class="verdict-row"><span class="verdict v-' + f.verdict + '">' + esc(f.verdict.toUpperCase()) + '</span><span class="meta">' +
-        (f.verdict === 'farm' ? 'size and age clear the $250M / 1y bars' : f.verdict === 'watch' ? 'size clears $50M; age or size is short of the farm bar' : 'below the $50M floor: a research lead, not a position') + '</span></div>' +
+        (f.verdict === 'farm' ? 'size and age clear the $' + Math.round(S.farm_tvl_floor / 1e6) + 'M / ' + (S.farm_age_days / 365) + 'y bars' : f.verdict === 'watch' ? 'size clears $' + Math.round(S.watch_tvl_floor / 1e6) + 'M; age or size is short of the farm bar' : 'below the $' + Math.round(S.watch_tvl_floor / 1e6) + 'M floor: a research lead, not a position') + '</span></div>' +
       '<div class="hero"><b>' + usd(v) + '</b><span>implied token value</span></div>' +
       '<div class="range"><i style="left:' + left.toFixed(1) + '%;width:' + Math.max(2, span).toFixed(1) + '%"></i><b style="left:' + tick.toFixed(1) + '%"></b></div>' +
       '<div class="range-lbl"><span>' + usd(band.lo) + ' · 25th</span><span>' + usd(v) + '</span><span>' + usd(band.hi) + ' · 75th</span></div>' +
